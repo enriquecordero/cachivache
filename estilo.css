@@ -61,3 +61,22 @@ body[data-decide] .tactil{display:none}
 
 /* Teléfono acostado: el consejo baja un renglón para no tapar la cuenta. */
 @media (max-height: 480px) and (orientation: landscape) { #consejo { top: 60px; } }
+
+/* Quién espera en la caja: cantidad, flecha hacia allá y la paciencia de quien menos aguanta. */
+.datos{position:relative;z-index:4}
+.datos #fila{display:flex;align-items:center;gap:8px;color:#fff;background:linear-gradient(#ffffffd9,#ffffffd9) left bottom/var(--va,100%) 4px no-repeat,#1f7a55;transition:background-color .2s;animation:llega .35s ease-out}
+#fila i{font-style:normal;font-size:20px;line-height:1;display:inline-block}
+.datos #fila.urge{background-color:#b23a2a;animation:urge .6s ease-in-out infinite alternate}
+@keyframes llega{from{opacity:0;filter:brightness(2)}}
+@keyframes urge{to{filter:brightness(1.35)}}
+@media (prefers-reduced-motion:reduce){.datos #fila,.datos #fila.urge{animation:none}}
+
+/* Segunda acción: cargar o examinar una bolsa. En el teléfono su botón sale solo cuando sirve. */
+.marcador #cerca{white-space:pre-line}
+body:not([data-otra]) .botones-tactil button:first-child{display:none}
+
+/* Con «En caja» a la vista, el consejo baja un renglón para no montarse. */
+@media (min-width:761px){.datos:has(#fila:not([hidden]))~#consejo{top:72px}}
+@media (max-height:480px) and (orientation:landscape){#aviso{top:122px}}
+@media (max-width:760px){.datos:has(#fila:not([hidden]))~#manos{top:138px}.datos:has(#fila:not([hidden]))~#consejo{top:178px}}
+@media (max-height:480px) and (orientation:landscape){#manos{left:50%;transform:translateX(-50%)}}

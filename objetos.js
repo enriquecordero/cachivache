@@ -2,6 +2,7 @@
 // `cambia` es algo que queda prendido o apagado: accion y hecho llevan [cuando está prendido, cuando está apagado].
 import * as THREE from 'three';
 import { angle, damp } from './motor/mate.js';
+import { SITIOS } from './puestos.js';
 
 export const PERCHEROS = [{ x: 1.7, z: -1.9 }, { x: 3.7, z: -1.9 }, { x: 1.7, z: 1.9 }, { x: 3.7, z: 1.9 }];
 /** Cómo está cada cosa al empezar la partida. */
@@ -15,12 +16,13 @@ export const OBJETOS = [
   { id: 'lavadora', nombre: 'Lavadora', accion: 'Echar una tanda', hecho: 'La lavadora arranca', maquina: 0, x: 2.75, z: 7.35, ax: .35, az: .45, pieza: 'lavadora', gesto: 'vibra', dura: 3 },
   { id: 'lavadora', nombre: 'Lavadora', accion: 'Echar una tanda', hecho: 'La lavadora arranca', maquina: 1, x: 4.05, z: 7.35, ax: .35, az: .45, pieza: 'secadora', gesto: 'vibra', dura: 3 },
   { id: 'jabones', nombre: 'Jabones', accion: 'Mirar los jabones', hecho: 'Todavía queda jabón', x: 3.4, z: 7.35, ax: .28, az: .46, pieza: 'jabones', gesto: 'salta' },
-  { id: 'canasto', nombre: 'Canasto', accion: 'Mover el canasto', hecho: 'Canasto en su sitio', x: 5.1, z: 7.2, ax: .28, az: .28, pieza: 'canasto', gesto: 'salta' },
+  { id: 'almacen', nombre: 'Almacén', accion: 'Mirar el almacén', hecho: 'Todo guardado', x: -1.15, z: 7.68, ax: 1.2, az: .32, pieza: 'almacen', gesto: 'salta' },
   ...PERCHEROS.map((p, i) => ({ ...ropa, ...p, ax: .3, az: 1.2, barra: i })), { ...ropa, x: 5.65, z: 0, ax: .3, az: 2.5, barra: 4 },
   { id: 'mesa', nombre: 'Mesa de ropa', accion: 'Doblar la ropa', hecho: 'Ropa doblada', x: .2, z: 4.6, ax: .75, az: .4, pieza: 'dobladas', gesto: 'aplasta' },
   { id: 'fotos', nombre: 'Maniquí de fotos', accion: 'Sacar una foto', hecho: 'Foto lista para la página', x: -3.4, z: 7.15, ax: 1, az: .75, pieza: 'maniqui', gesto: 'foto', dura: 1.4 },
   { id: 'compu', nombre: 'Computadora', accion: 'Usar la computadora', hecho: 'Página al día', x: -5.4, z: 6.9, ax: .45, az: .3, pieza: 'compu', gesto: 'teclea' },
   { id: 'aro', nombre: 'Aro de luz', accion: ['Apagar el aro', 'Prender el aro'], hecho: ['Aro prendido', 'Aro apagado'], x: -2.05, z: 6.05, ax: .15, az: .15, cambia: 'aro' },
+  ...SITIOS.map((s, i) => ({ id: 'puesto', nombre: 'Espacio para rentar', accion: 'Mirar el espacio libre', hecho: 'Quien lo quiera te lo pedirá en la caja', lugar: i, ...s, ax: .65, az: .32, pieza: `puesto${i}`, gesto: 'salta' })),
   // el local
   { id: 'puerta', nombre: 'Puerta', accion: ['Poner «Cerrado»', 'Poner «Abierto»'], hecho: ['La tienda dice abierto', 'La tienda dice cerrado'], x: 2.6, z: -7.75, ax: .4, az: .25, cambia: 'abierto' },
   { id: 'aviso', nombre: 'Aviso de la luz', accion: 'Leer el aviso', hecho: 'La luz vence esta semana', x: 3.45, z: -7.75, ax: .35, az: .25, pieza: 'aviso', gesto: 'tiembla' },
@@ -36,10 +38,10 @@ export const OBJETOS = [
   { id: 'probadores', nombre: 'Probador', accion: ['Cerrar la cortina', 'Abrir la cortina'], hecho: ['Probador abierto', 'Probador cerrado'], x: 5.35, z: 4.08, ax: .68, az: .6, cambia: 'cortina1' },
   { id: 'probadores', nombre: 'Probador', accion: ['Cerrar la cortina', 'Abrir la cortina'], hecho: ['Probador abierto', 'Probador cerrado'], x: 5.35, z: 5.33, ax: .68, az: .6, cambia: 'cortina2' },
   { id: 'espejo', nombre: 'Espejo', accion: 'Mirarte al espejo', hecho: 'Lista para abrir', x: 5.35, z: 3.32, ax: .38, az: .08, pieza: 'espejo', gesto: 'tiembla' },
-  { id: 'letrero', nombre: 'Letrero', accion: ['Apagar el letrero', 'Prender el letrero'], hecho: ['Letrero prendido', 'Letrero apagado'], x: 0, z: 7.92, ax: .9, az: .08, cambia: 'letrero' },
+  { id: 'letrero', nombre: 'Letrero', accion: ['Apagar el letrero', 'Prender el letrero'], hecho: ['Letrero prendido', 'Letrero apagado'], x: .95, z: 7.92, ax: .6, az: .08, cambia: 'letrero' },
 ];
 // clave: nombre único. y: altura del letrero flotante. gestoViky: cómo mueve el cuerpo.
-const ALTO = { percheros: 1.45, letrero: 2.3, reloj: 2.4, jabones: 1.7, compu: 1.25, aire: 2.3, corcho: 1.8, aro: 1.4, vitrina: 1.4, probadores: 1.5, bano: 1.4, puerta: 1.6, aviso: 1.6, abanico: 1.35, fotos: 1.4, mostrador: 1.45, luces: 1.3 }, ALZA = ['percheros', 'letrero', 'reloj', 'jabones', 'aire', 'corcho', 'puerta', 'aviso', 'probadores'], AGACHA = ['bolsas', 'caja', 'canasto', 'lavadora'];
+const ALTO = { percheros: 1.45, letrero: 2.3, reloj: 2.4, jabones: 1.7, compu: 1.25, aire: 2.3, corcho: 1.8, aro: 1.4, almacen: 1.5, puesto: 1.25, vitrina: 1.4, probadores: 1.5, bano: 1.4, puerta: 1.6, aviso: 1.6, abanico: 1.35, fotos: 1.4, mostrador: 1.45, luces: 1.3 }, ALZA = ['percheros', 'letrero', 'reloj', 'jabones', 'aire', 'corcho', 'puerta', 'aviso', 'probadores'], AGACHA = ['bolsas', 'caja', 'lavadora'];
 for (const o of OBJETOS) { const l = OBJETOS.filter(p => p.id === o.id); o.clave = l.length > 1 ? o.id + l.indexOf(o) : o.id; o.y = ALTO[o.id] ?? .95; o.gestoViky = ALZA.includes(o.id) ? 'alto' : AGACHA.includes(o.id) ? 'bajo' : 'medio'; }
 /** El texto que toca según esté prendido o apagado. */
 export const texto = (t, prendido) => Array.isArray(t) ? t[prendido ? 0 : 1] : t;

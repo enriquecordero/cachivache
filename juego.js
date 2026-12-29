@@ -11,13 +11,15 @@ import { crearCamaraTienda } from './camara-tienda.js';
 import { crearLugar, crearNivel } from './nivel.js';
 import { crearTablero } from './tablero.js';
 import { dinero } from './precio.js';
+import { cargarModelos } from './modelos.js';
+import { VECINOS } from './charlas.js';
 import { ASPECTOS } from './aspectos.js';
 import { PARAMETROS as P } from './parametros.js';
 
 const $ = id => document.getElementById(id), lienzo = $('vista'), guardado = crearGuardado('secondhands');
 const ajustes = { musica: .5, ambiente: .8, efectos: .9, ...guardado.cargar('ajustes', {}) };
-const aspecto = ASPECTOS[0];
-const mundo = crearMundo(lienzo, { palette: aspecto.paleta }), lugar = crearLugar(mundo, aspecto), entrada = crearEntrada(lienzo, { mirar: true, botones: [{ accion: 'usar', texto: 'Usar' }] }), sonido = crearSonido(ajustes), avisar = crearAviso($('aviso')), camara = crearCamaraTienda(mundo, lugar.muros);
+const aspecto = ASPECTOS[0]; await cargarModelos(VECINOS.map(v => v.id));
+const mundo = crearMundo(lienzo, { palette: aspecto.paleta }), lugar = crearLugar(mundo, aspecto), entrada = crearEntrada(lienzo, { mirar: true, botones: [{ accion: 'saltar', texto: 'Bolsa' }, { accion: 'usar', texto: 'Usar' }] }), sonido = crearSonido(ajustes), avisar = crearAviso($('aviso')), camara = crearCamaraTienda(mundo, lugar.muros);
 let nivel = null, semilla = 1, giro = 0, inclina = 0, miro = 0, junto = 0, frente = 0; const COMPU = lugar.estaciones.find(o => o.id === 'compu'); // miro: segundos que faltan para que la cámara vuelva sola
 
 function empezar(s = semilla) { semilla = s; nivel?.desmontar(); nivel = crearNivel(mundo, lugar, { semilla, avisar, sonido }); inclina = miro = 0; camara.cortar(nivel.quien, giro = nivel.quien.rumbo); }
@@ -42,4 +44,4 @@ mundo.correr({ semilla, entrada, hz: 120,
     tablero.cuadro(nivel, entrada.con, dt, pantallas.jugando); },
   estado: () => ({ pantalla: pantallas.actual, ...nivel.estado() }), reiniciar(s) { empezar(s); if (!pantallas.jugando) pantallas.ir('jugando'); empezar(s); } });
 if (globalThis.__juego) globalThis.__juego.lugar = lugar; // para medir pasillos desde las pruebas
-await mundo.lista(); $('carga').remove(); $('controles').textContent = entrada.con === 'dedo' ? 'Camina con la palanca, toca Usar y arrastra el dedo para mirar.' : 'Camina con WASD o las flechas. Usa las cosas y habla con E. Arrastra el ratón para mirar.';
+await mundo.lista(); $('carga').remove(); $('controles').textContent = entrada.con === 'dedo' ? 'Camina con la palanca, toca Usar y arrastra el dedo para mirar.' : 'Camina con WASD o las flechas. Usa las cosas y habla con E. Espacio carga una bolsa entera. Arrastra el ratón para mirar.';
