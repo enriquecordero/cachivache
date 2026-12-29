@@ -11,7 +11,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#7fa6b5;color:var(--ti
 .pantalla{position:fixed;display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:24px;max-height:100dvh;overflow:auto}
 .abajo{left:max(8px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));max-width:min(560px,calc(100vw - 16px));background:var(--fondo);border-radius:16px}
 .centro{left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 32px));background:var(--fondo);border-radius:16px}
-h1{margin:0;font-size:clamp(48px,9vw,104px);line-height:.95;letter-spacing:-.04em;font-weight:700}
+h1{margin:0;font-size:clamp(48px,7vw,84px);line-height:.95;letter-spacing:-.04em;font-weight:700}
 h2{margin:0;font-size:32px;line-height:1.1;letter-spacing:-.02em}
 p{margin:0;max-width:34em;text-wrap:pretty}
 button{font:inherit;color:inherit;background:#0b2630c8;border:0;border-radius:999px;min-height:48px;padding:10px 22px;cursor:pointer}
@@ -47,15 +47,15 @@ body[data-en=fin] #aviso{opacity:0} /* en pantallas bajas taparía el título de
 .marcador #cerca.no{border-color:#ffffff40;font-weight:500;color:#dbe5e6}
 #decide{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(760px,calc(100vw - 24px));padding:16px;border-radius:16px;background:#10303af2;pointer-events:auto}
 #decide h2{font-size:21px;letter-spacing:0;margin-bottom:12px;text-wrap:balance}#d-botones{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-#decide button{border-radius:12px;text-align:left;padding:10px 14px}#decide button b{font-size:18px;line-height:1.2}#decide button span{font-size:15px;opacity:.9}#decide button.elegida{outline:3px solid var(--acento);outline-offset:0;background:#0b2630}
-@media (max-width:760px){.datos p{padding:6px 10px;font-size:15px}#caja{font-size:18px}#consejo{top:142px;width:max-content;max-width:calc(100vw - 32px)}#manos{bottom:auto;top:100px;max-width:calc(100vw - 32px);font-size:14px}#decide{z-index:3}#d-botones{grid-template-columns:1fr}#aviso{top:26%}}
+#decide button{border-radius:12px;text-align:left;padding:10px 14px}#decide button b{font-size:18px;line-height:1.2}#decide button span{font-size:16px;opacity:.9}#decide button.elegida{outline:3px solid var(--acento);outline-offset:0;background:#0b2630}
+@media (max-width:760px){.datos p{padding:5px 10px;font-size:16px}#caja{font-size:18px}#consejo{top:142px;width:max-content;max-width:calc(100vw - 32px)}#manos{bottom:auto;top:100px;max-width:calc(100vw - 32px);font-size:16px}#decide{z-index:3}#d-botones{grid-template-columns:1fr}#aviso{top:26%}}
 body[data-decide] .tactil{display:none}
 
 .marcador .globo{position:fixed;transform:translate(-50%,-100%);width:max-content;max-width:240px;background:#fffaf0;color:#1c2b30;font-weight:600;font-size:16px;line-height:1.25;border-radius:16px;padding:8px 13px;text-align:center}
 .globo::after{content:"";position:absolute;left:50%;bottom:-7px;width:14px;height:14px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:2px}
 #d-quien{padding:0!important;background:none!important;font-weight:700;color:#8fd6c8;margin-bottom:2px}#d-botones button[hidden]{display:none}#d-botones button.no{opacity:.55}
-#pagina{list-style:none;margin:8px 0 12px;padding:10px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#eef3f0;border-radius:10px;color:#1c2b30;min-height:64px}#pagina li{background:#fff;border-radius:8px;padding:8px;font-size:14px;line-height:1.25;display:grid;gap:3px;border:2px solid transparent}#pagina li.foco{border-color:#2f7f7a}#pagina b{font-size:14px!important;line-height:1.25!important}#pagina i{height:34px;border-radius:5px}#pagina:empty{display:none}
-@media (max-width:760px){#pagina{grid-template-columns:repeat(2,1fr)}#pagina i{height:16px}.marcador .globo{font-size:14px;max-width:180px}}
+#pagina{list-style:none;margin:8px 0 12px;padding:10px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#eef3f0;border-radius:10px;color:#1c2b30;min-height:64px}#pagina li{background:#fff;border-radius:8px;padding:8px;font-size:16px;line-height:1.25;display:grid;gap:3px;border:2px solid transparent}#pagina li.foco{border-color:#2f7f7a}#pagina b{font-size:16px!important;line-height:1.25!important}#pagina i{height:34px;border-radius:5px}#pagina:empty{display:none}
+@media (max-width:760px){#pagina{grid-template-columns:repeat(2,1fr)}#pagina i{height:16px}.marcador .globo{max-width:200px}}
 @media (min-width:761px){#decide.compu{left:auto;right:24px;bottom:auto;top:50%;transform:translateY(-50%);width:min(600px,52vw)}}
 @media (min-width:761px){body[data-decide] #aviso{top:84px}}
 
@@ -84,3 +84,9 @@ body:not([data-otra]) .botones-tactil button:first-child{display:none}
 
 /* Teléfono parado con gente en caja: el aviso baja para no pegarse al consejo. */
 @media (max-width:760px) and (orientation:portrait){body:has(#fila:not([hidden])) #aviso{top:max(26%,236px)}}
+
+.fila-botones{display:flex;gap:12px;flex-wrap:wrap}#mejor{font-weight:700}.pista{font-size:16px}
+/* Menos movimiento, desde los ajustes. */
+.calma *,.calma *::after{animation:none!important;transition:none!important}
+/* Teléfono parado y decidiendo: el aviso sube para no montarse en el panel. */
+@media (max-width:760px) and (orientation:portrait){body[data-decide] #aviso{top:112px!important;font-size:18px}}

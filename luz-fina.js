@@ -26,6 +26,6 @@ export function ponerLuzFina({ mundo, escena, focos, brilla, viejo, H }) {
   mundo.capas.agregar('tubos', { nombre: 'Tubos del techo', donde: 'techo', debeVerse: 'resplandor cálido alrededor de cada tubo; el del fondo pestañea a ratos', costo: 'bajo', alCambiar: si => { tubos = si; cajuelas.visible = si; for (const m of halos) m.visible = si; } });
   mundo.capas.agregar('calor', { nombre: 'Calor del apagón', donde: 'toda la tienda, solo sin luz', debeVerse: 'aire anaranjado y espeso, con los haces más fuertes', costo: 'bajo', alCambiar: si => { calor = si; if (!si) uCalor.value = 0; } });
   return { cuadro(dt, sinLuz) { reloj += dt; tibio += ((sinLuz ? 1 : 0) - tibio) * (1 - Math.exp(-dt * .9)); uCalor.value = calor ? tibio : 0;
-    const t = reloj % 9, pestaneo = tubos && (t < .09 || (t > .3 && t < .37)) ? .45 : 1, luz = brilla.emissiveIntensity; // dos pestañeos cada nueve segundos: nunca llega a ser un destello
+    const t = reloj % 9, pestaneo = tubos && !mundo.calma && (t < .09 || (t > .3 && t < .37)) ? .45 : 1, luz = brilla.emissiveIntensity; // dos pestañeos cada nueve segundos: nunca llega a ser un destello
     viejo.emissiveIntensity = luz * pestaneo; const viva = focos[0].intensity / (base || 1); focos[ultimo].intensity = base * viva * pestaneo; halos.forEach((m, i) => { m.material.emissiveIntensity = .95 * viva * (i === ultimo ? pestaneo : 1); }); } };
 }
