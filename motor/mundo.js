@@ -38,13 +38,13 @@ function sombraQueSirve(renderer) {
   sol.dispose(); t.dispose(); g.dispose(); caja.dispose(); m.dispose(); return sirve;
 }
 
-export function crearMundo(canvas, { palette = 'mediodia', far = 9000 } = {}) {
+export function crearMundo(canvas, { palette = 'mediodia', far = 9000, aire = null } = {}) {
   const P = structuredClone(typeof palette === 'string' ? PALETAS[palette] : palette); P.clouds ??= 1;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
   renderer.shadowMap.enabled = true; renderer.toneMapping = THREE.NoToneMapping; const tipoSombra = sombraQueSirve(renderer); renderer.shadowMap.type = tipoSombra ?? THREE.PCFShadowMap; renderer.shadowMap.enabled = tipoSombra !== null; // sin ninguna que sirva, mejor sin sombras que a oscuras
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, .2, far);
   const v3 = a => new THREE.Vector3(...a), sunDir = v3(P.sun).normalize();
-  const uniforms = { uSun: { value: sunDir }, uSunCol: { value: v3(P.sunColor).multiplyScalar(P.power / Math.PI) }, uZenith: { value: v3(P.zenith) }, uHorizon: { value: v3(P.horizon) }, uGlow: { value: v3(P.glow) }, uGround: { value: v3(P.ground) }, uTime: { value: 0 }, uHaze: { value: P.haze }, uHazeH: { value: P.hazeHeight }, uNiebla: { value: 1 }, uMojado: { value: 0 }, uDestello: { value: 0 } };
+  const uniforms = { uSun: { value: sunDir }, uSunCol: { value: v3(P.sunColor).multiplyScalar(P.power / Math.PI) }, uZenith: { value: v3(P.zenith) }, uHorizon: { value: v3(P.horizon) }, uGlow: { value: v3(P.glow) }, uGround: { value: v3(P.ground) }, uTime: { value: 0 }, uHaze: { value: P.haze }, uHazeH: { value: P.hazeHeight }, uNiebla: { value: 1 }, uMojado: { value: 0 }, uDestello: { value: 0 } }; Object.assign(uniforms, aire?.uniforms); // aire: { uniforms, pars, usa }, GLSL del juego que se suma a todos los materiales
 
   // Cualquier material de three.js entra al mundo por aquí. Acepta GLSL en los lugares de siempre:
   // vars (las dos etapas), vertex (cambia `transformed`), color (`diffuseColor.rgb`), normal (en espacio de cámara),
@@ -60,12 +60,12 @@ export function crearMundo(canvas, { palette = 'mediodia', far = 9000 } = {}) {
         .replace('#include <begin_vertex>', `#include <begin_vertex>\n${x.baked ? 'vLit=lit;' : ''}${x.shaded ? 'vTone=vec4(tone.rgb*tone.rgb,tone.a); vOwn=position; vOwnN=normal;' : ''}\n${x.vertex ?? ''}`)
         .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wp_=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwp_=instanceMatrix*wp_;\n#endif\nvWP=(modelMatrix*wp_).xyz;');
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', `#include <common>\n${vars}${SKY}\n${x.pars ?? ''}`)
+        .replace('#include <common>', `#include <common>\n${vars}${SKY}\n${aire?.pars ?? ''}\n${x.pars ?? ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>\n${x.shaded ? 'diffuseColor.rgb*=vTone.rgb;' : ''}${x.color ?? ''}`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${x.rough ?? ''}`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${x.normal ?? ''}`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${x.baked ? 'reflectedLight.directDiffuse*=vLit; reflectedLight.directSpecular*=vLit;' : ''}${x.shaded ? 'reflectedLight.indirectDiffuse*=vTone.a; reflectedLight.indirectSpecular*=vTone.a*vTone.a; reflectedLight.directDiffuse*=mix(.55,1.,smoothstep(.0,.5,vTone.a));' : ''}`)
-        .replace('#include <opaque_fragment>', `${x.light ?? ''}\noutgoingLight=haze(outgoingLight,vWP,cameraPosition);\n#include <opaque_fragment>`);
+        .replace('#include <opaque_fragment>', `${x.light ?? ''}\noutgoingLight=haze(outgoingLight,vWP,cameraPosition);\n${aire?.usa ?? ''}\n#include <opaque_fragment>`);
     };
     return m;
   }

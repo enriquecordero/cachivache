@@ -27,7 +27,7 @@ export function ponerTratos(n, N) {
   /** Lo que tienes para lo que busca: primero en tus manos, luego en los percheros. */
   const sirve = (c, p) => p.tipo === c.quiere.tipo && precio(p) <= c.quiere.tope && !p.manchada;
   n.tienes = c => { const m = n.manos.find(p => sirve(c, p)); if (m) return { mano: true, p: m }; const l = n.colgadas().filter(q => sirve(c, q.p)).sort((a, b) => b.p.valor - a.p.valor)[0]; return l ?? null; };
-  n.charlar = c => { c.charlado = true; c.animo += N.conversa; const hay = n.tienes(c), otra = n.manos.find(p => !p.manchada), sigue = () => c.di('sigue');
+  n.charlar = c => { if (!c.charlado) { c.charlado = true; if (n.cuento.charla(c)) return ''; } c.animo += N.conversa; const hay = n.tienes(c), otra = n.manos.find(p => !p.manchada), sigue = () => c.di('sigue');
     const primera = hay?.mano ? { t: 'Ofrecerle lo que llevas', d: `${hay.p.nombre} · ${dinero(precio(hay.p))}`, hacer: () => { n.manos.splice(n.manos.indexOf(hay.p), 1); c.di('acepta'); fama(.03); c.lleva(hay.p); return 'Era lo que buscaba'; } }
       : hay ? { t: 'Decirle dónde está', d: `${hay.p.nombre} · ${dinero(precio(hay.p))}`, hacer: () => { n.quitar(hay); c.di('acepta'); fama(.03); c.busca(hay); return 'Va a buscarla'; } }
       : otra ? { t: 'Ofrecerle lo que llevas', d: `${otra.nombre} · quizás no le guste`, hacer: () => { if (z() < .35) { n.manos.splice(n.manos.indexOf(otra), 1); c.di('acepta'); c.lleva(otra); return 'La convenciste'; } c.di('rechaza'); return 'No le gustó'; } }

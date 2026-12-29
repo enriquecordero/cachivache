@@ -65,7 +65,7 @@ export function crearObjetos({ mundo, moviles, tela, focos, brilla, aro, letrero
   const metas = () => [P.bano ? .95 : 0, P.cortina1 ? .42 : 1, P.cortina2 ? .42 : 1];
   function mostrar(prendido, deUna = false) { // deUna: al empezar otra partida, todo salta a su sitio
     P = prendido; focos.forEach((f, i) => { f.intensity = P.luces ? luz[i] : 0; }); brilla.emissiveIntensity = P.luces ? tubo : .02; mundo.scene.environmentIntensity = ambiente * (P.luces ? 1 : .55);
-    letrero.emissiveIntensity = P.letrero ? .55 : 0; piloto.emissiveIntensity = P.aire ? 2 : 0; carteles[0].visible = P.abierto; carteles[1].visible = !P.abierto;
+    letrero.emissiveIntensity = P.letrero ? .55 : 0; letrero.color.setScalar(P.letrero ? 1 : .22); piloto.emissiveIntensity = P.aire ? 2 : 0; carteles[0].visible = P.abierto; carteles[1].visible = !P.abierto;
     if (!deUna) return; for (const k of activos.keys()) if (k.pieza) vuelve(moviles[k.pieza]); else tela.mover(k.barra, 1); activos.clear(); destello = 0; const [b, c1, c2] = metas(); puerta.rotation.y = b; cortinas[0].scale.z = c1; cortinas[1].scale.z = c2; viento = +P.abanico; frio = +P.aire;
   }
   let titila = false;

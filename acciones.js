@@ -8,13 +8,13 @@ const ROPA = ['bolsas', 'percheros', 'lavadora', 'fotos', 'vitrina', 'mesa'], PO
 const examinar = n => ({ si: true, t: `Examinar una bolsa guardada (${n.almacen.cerradas.length})`, hacer: () => { const l = n.almacen.cerradas, p = l.at(-1).pop(); if (!l.at(-1).length) l.pop(); n.manos.push(p); return `${p.nombre} · ${dinero(p.valor)}${p.manchada ? ' · manchada' : ''}`; } });
 /** La segunda acción (Espacio): cargar una bolsa entera sin abrirla, o examinar una guardada. null si no hay. */
 export function otraDe(o, n, N) {
-  const pago = n.arregloPago(o); if (pago) return pago; if (o.id === 'puerta' && n.dia >= 4) return { si: true, boton: n.venta ? 'Quitar' : 'Rebajar', t: n.venta ? 'Quitar la rebaja' : `Rebajar todo ${Math.round(100 - N.venta.precio * 100)}%`, hacer: () => { n.venta = !n.venta; return n.venta ? 'Entra más gente y compra más, a menos precio' : 'Precios normales'; } }; if (n.bulto) return null; if (o.id === 'bolsas' && n.bolsa.length && !n.manos.length) return { si: true, t: `Cargar una bolsa sin abrir (${Math.min(POR_BOLSA, n.bolsa.length)} piezas)`, hacer: () => { n.bulto = n.bolsa.splice(-POR_BOLSA); return 'Llévala al almacén, al fondo'; } };
+  const pago = n.arregloPago(o) ?? n.cuento.otra(o); if (pago) return pago; if (o.id === 'puerta' && n.dia >= 4) return { si: true, boton: n.venta ? 'Quitar' : 'Rebajar', t: n.venta ? 'Quitar la rebaja' : `Rebajar todo ${Math.round(100 - N.venta.precio * 100)}%`, hacer: () => { n.venta = !n.venta; return n.venta ? 'Entra más gente y compra más, a menos precio' : 'Precios normales'; } }; if (n.bulto) return null; if (o.id === 'bolsas' && n.bolsa.length && !n.manos.length) return { si: true, t: `Cargar una bolsa sin abrir (${Math.min(POR_BOLSA, n.bolsa.length)} piezas)`, hacer: () => { n.bulto = n.bolsa.splice(-POR_BOLSA); return 'Llévala al almacén, al fondo'; } };
   return o.id === 'almacen' && n.almacen.cerradas.length && n.manos.length < N.manos && (n.manos.length || n.almacen.ropa.length) ? examinar(n) : null;
 }
 /** { t: texto, si: se puede, hacer(): mensaje, repite: sigue con la tecla puesta, dura: segundos } */
 export function accionDe(o, n, on, N) {
   const m = n.manos, limpia = m.filter(p => !p.manchada).sort((a, b) => b.valor - a.valor)[0], sucias = m.filter(p => p.manchada), si = (t, hacer, mas) => ({ si: true, t, hacer, ...mas });
-  const arreglo = n.arregloLento(o); if (arreglo) return arreglo;
+  const arreglo = n.arregloLento(o) ?? n.cuento.accion(o); if (arreglo) return arreglo;
   if (n.sinLuz && ['lavadora', 'fotos', 'compu'].includes(o.id) && !(o.id === 'lavadora' && n.maquinas[o.maquina].piezas.length && !n.maquinas[o.maquina].t)) return no(o.id === 'lavadora' && n.maquinas[o.maquina].t ? 'La tanda sigue cuando vuelva la luz' : 'Sin luz no funciona');
   if (o.cambia) return si(texto(o.accion, on[o.cambia]), () => { on[o.cambia] = !on[o.cambia]; return texto(o.hecho, on[o.cambia]); });
   if (n.bulto && ROPA.includes(o.id)) return o.id === 'bolsas' ? si('Dejar la bolsa aquí', () => { n.bolsa.push(...n.bulto); n.bulto = null; return 'De vuelta al montón'; }) : no('Llevas una bolsa: guárdala en el almacén');

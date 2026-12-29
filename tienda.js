@@ -6,6 +6,7 @@ import { crearObjetos, OBJETOS, PERCHEROS } from './objetos.js';
 import { crearColgadas, TELAS } from './ropa.js';
 import { MODELOS } from './modelos.js';
 import { ponerDetalles } from './tienda-detalles.js';
+import { ponerLuzFina } from './luz-fina.js';
 import { ponerMesas } from './tienda-puestos.js';
 import { ponerCuartos } from './tienda-cuartos.js';
 import { caja, cilindro, fundir, materialPintado, mover, pintar, torno, tubo } from './motor/modelar.js';
@@ -32,14 +33,21 @@ export function crearTienda(mundo, A) {
   }
 
   // ---------- piso de losa: el dibujo sale de la posición, sin imágenes ----------
-  const uLosa = { value: 1 }, col = c => ({ value: new THREE.Color(c) });
-  const matPiso = mundo.material(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .55 }), { uniforms: { uLosa, uA: col(A.piso[0]), uB: col(A.piso[1]), uC: col(A.piso[2]) }, pars: 'uniform float uLosa; uniform vec3 uA,uB,uC;',
+  const uLosa = { value: 1 }, uDesgaste = { value: 1 }, col = c => ({ value: new THREE.Color(c) });
+  const matPiso = mundo.material(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .55 }), { uniforms: { uLosa, uDesgaste, uA: col(A.piso[0]), uB: col(A.piso[1]), uC: col(A.piso[2]) }, pars: `uniform float uLosa,uDesgaste; uniform vec3 uA,uB,uC;
+    float pisada(vec2 p){ float a=smoothstep(1.1,.1,abs(p.x-2.7))*smoothstep(-4.,-6.5,p.y), b=smoothstep(.95,.1,abs(p.x+1.7+.25*sin(p.y))), c=smoothstep(.8,.1,abs(p.y+4.2+.2*sin(p.x*1.3))), d=smoothstep(.75,.1,abs(p.x-2.7))*step(-4.2,p.y); return clamp(max(max(a,b),max(c,d))*(.55+.7*fbm(p*1.7)),0.,1.); }`,
     color: `{ vec2 g=vWP.xz/.5, c=fract(g)-.5; float f=fwidth(g.x)+fwidth(g.y), r=length(abs(c)-.5), q=abs(c.x)+abs(c.y);
       vec3 t=mix(uB,uA,smoothstep(.30-f,.30+f,r)); t=mix(uC,t,smoothstep(.17-f,.17+f,r)); t=mix(uC,t,smoothstep(.15-f,.15+f,q));
       t*=1.-.35*smoothstep(.485-f,.485+f,max(abs(c.x),abs(c.y))); float uso=fbm(vWP.xz*.9)*.7+fbm(vWP.xz*6.)*.3; t=mix(t,vec3(dot(t,vec3(.33)))*1.1,smoothstep(.35,.7,uso)*.4)*(.8+.35*uso);
-      t=mix(t,uA*.86,.22); diffuseColor.rgb=mix(uA*.8,t,uLosa); }`, rough: 'roughnessFactor+=.3*uLosa*(fbm(vWP.xz*3.)-.4);' });
+      t=mix(t,uA*.86,.22);
+      { vec2 id=floor(g); float s=h21(id+31.), orilla=max(abs(c.x),abs(c.y)), pi=pisada(vWP.xz); vec3 v=t*(.88+.22*s); // cada losa salió de otra tanda
+        v=mix(v*vec3(.84,.79,.71),v*.42+uA*vec3(.66,.63,.56),.1+.75*pi); // donde nadie pisa queda mugre y color; donde se camina, la losa se puso pálida
+        float roto=smoothstep(.462,.497,orilla+.11*(fbm(vWP.xz*11.)-.5)*(.6+pi)); v=mix(v,uA*.62,roto*.5); // orillas comidas
+        if(s>.965){ float k=abs(c.x*(s*4.-2.8)+c.y+.12*(vnoise(vWP.xz*7.)-.5)*2.); v*=1.-.32*(1.-smoothstep(.006,.006+f*1.4,k)); } t=mix(t,v,uDesgaste); }
+      diffuseColor.rgb=mix(uA*.8,t,uLosa); }`, rough: 'roughnessFactor+=.3*uLosa*(fbm(vWP.xz*3.)-.4)-.16*uDesgaste*uLosa*pisada(vWP.xz);' });
   const piso = new THREE.Mesh(new THREE.PlaneGeometry(X * 2, Z * 2).rotateX(-Math.PI / 2), matPiso); piso.receiveShadow = true; escena.add(piso);
   mundo.capas.agregar('losa', { nombre: 'Losa gastada', donde: 'todo el piso', debeVerse: 'dibujo de losa criolla, más pálido donde se camina', alCambiar: si => { uLosa.value = si ? 1 : 0; } });
+  mundo.capas.agregar('desgaste', { nombre: 'Desgaste de la losa', donde: 'pasillos y entrada', debeVerse: 'caminos más pálidos y brillosos, orillas comidas y alguna losa partida', costo: 'bajo', alCambiar: si => { uDesgaste.value = si ? 1 : 0; } });
 
   // ---------- paredes, techo, vitrina y puerta ----------
   const pared = (w, d, x, z) => { bloque(w, 1.1, d, A.zocalo, x, 0, z, 0, liso); bloque(w, H - 1.1, d, A.pared, x, 1.1, z, 0, liso); bloque(w + .04, .07, d + .04, A.madera, x, 1.08, z, 0, liso); };
@@ -60,7 +68,7 @@ export function crearTienda(mundo, A) {
   const uFuera = { value: A.fuera }, deFuera = mundo.material(new THREE.MeshStandardMaterial({ roughness: 1 }), { shaded: true, uniforms: { uFuera }, pars: 'uniform float uFuera;', light: 'outgoingLight=diffuseColor.rgb*uFuera;' }), calle = [];
   const c = (w, h, d, color, x, y, z) => calle.push(mover(caja(w, h, d, color, { sombra: .1, variar: .05 }), x, y + h / 2, z));
   c(60, .1, 2.4, '#a9a295', 0, -.16, -9.5); c(60, .1, 7, '#57565a', 0, -.24, -14.2); c(60, .1, 2, '#a9a295', 0, -.16, -18.6);
-  ['#e0a54a', '#4f9aa0', '#d9775c', '#e9dcc0', '#7fae72', '#c7657a'].forEach((k, i) => { const x = -15 + i * 6, h = 5.6 + (i % 3) * .7; c(5.9, h, 1, k, x, -.1, -20); c(6, .25, 1.4, '#efe6d2', x, h - .2, -19.8); for (const q of [-1.6, 1.6]) { c(1.1, 2.3, .1, '#3b4a4c', x + q, .1, -19.46); c(1.1, 1.7, .1, '#3b4a4c', x + q, 3.1, -19.46); } c(4.8, .1, .9, '#efe6d2', x, 2.95, -19.1); c(4.8, .6, .05, '#34383a', x, 3.05, -18.7); });
+  ['#b98a5e', '#4f9aa0', '#d9775c', '#e9dcc0', '#7fae72', '#c7657a'].forEach((k, i) => { const x = -15 + i * 6, h = 5.6 + (i % 3) * .7; c(5.9, h, 1, k, x, -.1, -20); c(6, .25, 1.4, '#efe6d2', x, h - .2, -19.8); for (const q of [-1.6, 1.6]) { c(1.1, 2.3, .1, '#3b4a4c', x + q, .1, -19.46); c(1.1, 1.7, .1, '#3b4a4c', x + q, 3.1, -19.46); } c(4.8, .1, .9, '#efe6d2', x, 2.95, -19.1); c(4.8, .6, .05, '#34383a', x, 3.05, -18.7); });
   escena.add(new THREE.Mesh(fundir(calle), deFuera));
 
   // ---------- 1. mostrador: caja registradora, corcho de vales y abanico ----------
@@ -88,7 +96,7 @@ export function crearTienda(mundo, A) {
   const guardadas = [-2.03, -1.45, -.85, -.27].map((x, i) => { const g = torno([[0, 0], [.24, .02], [.29, .16], [.26, .34], [.11, .46], [.04, .5], [.1, .6], [0, .57]], ['#23272c', '#e7e5dd', '#33507c', '#23272c'][i], { lados: 11, variar: .2, sombra: .35 }), m = new THREE.Mesh(g, pintado); m.position.set(x, .01, 7.62); m.rotation.y = i * 1.3; m.castShadow = true; m.visible = false; escena.add(m); return m; });
   const doblada = new THREE.InstancedMesh(caja(.3, .07, .34, '#ffffff', { sombra: .2, variar: .06 }), pintado, 24), md = new THREE.Matrix4(), kd = new THREE.Color(); doblada.castShadow = true; for (let i = 0; i < 24; i++) { doblada.setMatrixAt(i, md.makeTranslation(-2.07 + (i % 6) * .365, [.815, 1.235][Math.floor(i / 6) % 2] + (i >= 12 ? .075 : 0), 7.66)); doblada.setColorAt(i, kd.set('#fff')); } doblada.computeBoundingSphere(); doblada.count = 0; escena.add(doblada);
   const almacen = a => { guardadas.forEach((m, i) => { m.visible = i < a.cerradas.length; }); doblada.count = Math.min(24, a.ropa.length); a.ropa.slice(0, 24).forEach((p, i) => doblada.setColorAt(i, kd.set(TELAS[p.tela]))); doblada.instanceColor.needsUpdate = true; };
-  const rotuloA = letrero(mundo, 'Almacén', .95, .24, { fondo: A.zocalo }); rotuloA.position.set(-1.15, 1.76, 7.4); rotuloA.rotation.y = Math.PI; escena.add(rotuloA); moviles.almacen = rotuloA;
+  const rotuloA = letrero(mundo, 'Almacén', .95, .24, { fondo: A.zocalo }); rotuloA.position.set(-1.15, 1.76, 7.4); rotuloA.rotation.y = Math.PI; escena.add(rotuloA); rotuloA.material.color.setScalar(.45); moviles.almacen = rotuloA;
 
   // ---------- 4. percheros ----------
   const puestos = [], tramos = [], barra = (x, z, largo, y, n) => { tramos.push([puestos.length, puestos.length + n]); for (let i = 0; i < n; i++) puestos.push({ x, y: y - .06, z: z - largo / 2 + (i + .5) * largo / n }); };
@@ -112,7 +120,7 @@ export function crearTienda(mundo, A) {
   muro(-3.4, 7.15, 1, .75); muro(-3.4, 7.05, .3, .2, 1.95); bloque(1, .04, .62, A.madera, -5.4, .7, 6.95); for (const [x, z] of [[-5.85, 6.7], [-4.95, 6.7], [-5.85, 7.2], [-4.95, 7.2]]) bloque(.05, .7, .05, A.madera, x, 0, z, 0, liso); muro(-5.4, 6.95, .5, .31);
   movil('compu', -5.4, .74, 6.95, () => { bloque(.5, .02, .3, '#39424a', -5.4, .74, 6.85, 0, liso); bloque(.44, .006, .16, '#c4cbca', -5.4, .76, 6.88, 0, liso); pon(caja(.52, .34, .02, '#39424a', liso), -5.4, .93, 7.05, .16); bloque(.16, .1, .12, '#e8dcc3', -5.02, .74, 7.05, .3, liso); });
   const pantalla = letrero(mundo, 'Cachivache', .47, .29, { fondo: '#2f7f7a' }); pantalla.position.set(0, .193, .083); pantalla.rotation.set(.16, Math.PI, 0, 'XYZ'); pantalla.material.emissive.set('#ffffff'); pantalla.material.emissiveMap = pantalla.material.map; pantalla.material.emissiveIntensity = .7; moviles.compu.add(pantalla); // la computadora de la página
-  for (const a of [0, 2.1, 4.2]) pon(tubo([[Math.sin(a) * .32, 0, Math.cos(a) * .32], [0, 1.15, 0]], .012, .012, '#2b2f33', { lados: 6, tramos: 2 }), -2.05, 0, 6.05); bloque(.1, .19, .02, '#15181b', -2.05, 1.32, 6.05, .75, liso); muro(-2.05, 6.05, .15, .15);
+  for (const a of [0, 2.1, 4.2]) pon(tubo([[Math.sin(a) * .32, 0, Math.cos(a) * .32], [0, 1.15, 0]], .012, .012, '#2b2f33', { lados: 6, tramos: 2 }), -2.05, 0, 6.05); bloque(.1, .19, .02, '#15181b', -2.05, 1.32, 6.05, .75, liso); muro(-2.05, 6.05, .15, .15, 1.75);
 
   const cuartos = ponerCuartos({ mundo, A, H, pon, bloque, muro, movil, letrero: (...a) => letrero(mundo, ...a), escena, liso });
 
@@ -121,17 +129,18 @@ export function crearTienda(mundo, A) {
   // ---------- maniquíes en la vitrina ----------
   for (const [x, color, giro, n] of [[-4.2, '#c96a4a', .2, 'vitrina1'], [-.4, '#2f6f8f', -.25, 'vitrina2']]) { bloque(1.5, .25, .8, A.madera, x, 0, -7.4); movil(n, x, .25, -7.4, () => { pon(cilindro(.03, .03, .8, '#8d959b', liso), x, .65, -7.4); pon(torno([[0, 0], [.17, .02], [.15, .2], [.21, .5], [.1, .62], [.06, .66], [.06, .74], [0, .76]], color, { sombra: .1 }).scale(1.05, 1, .72), x, 1, -7.4, 0, giro); }); muro(x, -7.4, .75, .45, 1.5); }
 
-  const detalles = ponerDetalles({ mundo, letrero, A, H, X, Z, pon, bloque, muro, muros, escena, deFuera });
+  const detalles = ponerDetalles({ mundo, letrero, A, H, X, Z, pon, bloque, muro, muros, escena, deFuera, cajaPuerta: moviles.caja });
   const malla = new THREE.Mesh(fundir(piezas), pintado); malla.castShadow = malla.receiveShadow = true; escena.add(malla);
 
   // ---------- luz de adentro ----------
   const brilla = mundo.material(new THREE.MeshStandardMaterial({ color: '#33363a', emissive: A.tubo.color, emissiveIntensity: A.tubo.brillo })), focos = [], lamparas = [];
   for (const [x, z] of [[-3, -3.6], [2.6, -3.6], [-3, 3], [2.6, 3]]) { const y = A.bombillas ? 2.45 : H - .1; lamparas.push(A.bombillas ? new THREE.SphereGeometry(.11, 16, 12).translate(x, y, z) : new THREE.BoxGeometry(.28, .06, 2).translate(x, y, z)); const l = new THREE.PointLight(A.tubo.color, A.tubo.luz, 11, 1.6); l.position.set(x, y - .35, z); escena.add(l); focos.push(l); }
   if (A.bombillas) for (const l of focos) { const cable = new THREE.Mesh(cilindro(.008, .008, H - 2.5, '#15181b', liso), pintado); cable.position.set(l.position.x, (H + 2.5) / 2, l.position.z); const pantalla = new THREE.Mesh(torno([[.05, .2], [.26, .02], [.25, 0], [.04, .18]], A.zocalo, liso), pintado); pantalla.position.set(l.position.x, 2.42, l.position.z); escena.add(cable, pantalla); }
-  for (const g of lamparas) escena.add(new THREE.Mesh(g, brilla));
+  const viejo = mundo.material(new THREE.MeshStandardMaterial({ color: '#33363a', emissive: A.tubo.color, emissiveIntensity: A.tubo.brillo })); lamparas.forEach((g, i) => escena.add(new THREE.Mesh(g, i === lamparas.length - 1 ? viejo : brilla)));
+  const fina = ponerLuzFina({ mundo, escena, focos, brilla, viejo, H });
   const aro = new THREE.Mesh(new THREE.TorusGeometry(.2, .022, 10, 36), mundo.material(new THREE.MeshStandardMaterial({ color: '#333', emissive: '#fff4e2', emissiveIntensity: 3 }))); aro.position.set(-2.05, 1.42, 6.05); aro.rotation.y = .75; escena.add(aro);
 
   const cartel = interior.material; cartel.emissive.set('#ffffff'); cartel.emissiveMap = cartel.map; cartel.needsUpdate = true;
   const objetos = crearObjetos({ mundo, moviles, tela: mecer, focos, brilla, aro: aro.material, letrero: cartel, carteles, ...cuartos, aspas });
-  return { muros, estaciones: OBJETOS, tocar: objetos.tocar, titila: objetos.titila, mostrar: objetos.mostrar, cuadro(dt) { objetos.cuadro(dt); detalles.cuadro(dt); }, detalles, huella: objetos.huella, surtir, almacen, mesas: puestosRentados, bolsas(piezas) { saco.children.forEach((m, i) => { m.visible = i < Math.ceil(piezas / 3); }); } };
+  return { muros, estaciones: OBJETOS, tocar: objetos.tocar, titila: objetos.titila, mostrar: objetos.mostrar, cuadro(dt, sinLuz = false) { objetos.cuadro(dt); fina.cuadro(dt, sinLuz); detalles.cuadro(dt); }, detalles, huella: objetos.huella, surtir, almacen, mesas: puestosRentados, bolsas(piezas) { saco.children.forEach((m, i) => { m.visible = i < Math.ceil(piezas / 2); }); } };
 }

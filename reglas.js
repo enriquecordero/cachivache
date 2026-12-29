@@ -3,6 +3,7 @@ import { random } from './motor/mate.js';
 import { ponerTratos } from './tratos.js';
 import { ponerPuestos } from './puestos.js';
 import { ponerAverias } from './averias.js';
+import { ponerCuento } from './cuento.js';
 import { dinero } from './precio.js';
 
 export const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'], CUPO = [12, 12, 12, 12, 24]; // piezas que caben en cada perchero
@@ -40,5 +41,5 @@ export function crearNegocio(semilla, N) {
     if (n.aviso !== n.dia && N.dia - n.t < N.apuro) { n.aviso = n.dia; const c = n.cuenta(), falta = c.monto - n.caja; if (c.dia === n.dia) n.avisa(falta > 0 ? `Ya casi cierras. Te faltan ${dinero(falta)} para ${c.nombre}` : `Ya casi cierras. Tienes para ${c.nombre}`, falta > 0 ? 'mal' : 'paga'); }
     if (n.t >= N.dia) n.cerrarDia(); };
 
-  ponerTratos(n, N); ponerPuestos(n, N); ponerAverias(n, N); return n;
+  ponerTratos(n, N); ponerPuestos(n, N); ponerAverias(n, N); ponerCuento(n, N); return n;
 }

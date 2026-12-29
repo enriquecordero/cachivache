@@ -1,9 +1,9 @@
 // tienda-detalles.js: lo que hace que la tienda se vea vivida: cuadros, maletas, tablilla de antigüedades, sombras en el piso y la calle que pasa.
 import * as THREE from 'three';
-import { caja, cilindro, fundir, mover, pintar, torno } from './motor/modelar.js';
+import { caja, cilindro, fundir, materialPintado, mover, pintar, torno } from './motor/modelar.js';
 
 const liso = { sombra: 0, variar: .03 }, suave = { sombra: .25, variar: .1 };
-export function ponerDetalles({ mundo, letrero, A, H, X, Z, pon, bloque, muro, muros, escena, deFuera }) {
+export function ponerDetalles({ mundo, letrero, A, H, X, Z, pon, bloque, muro, muros, escena, deFuera, cajaPuerta }) {
   // ---------- cuadros de paisaje en la pared de la derecha y junto a la caja ----------
   const cuadro = (z, y, w, h, [cielo, lejos, cerca, astro], lado = 1) => { const x = lado * (X - .02), d = -lado; bloque(.05, h + .12, w + .12, A.madera, x, y - .06, z, 0, liso); bloque(.02, h * .55, w, cielo, x + d * .03, y + h * .45, z, 0, liso); bloque(.02, h * .25, w, lejos, x + d * .03, y + h * .22, z, 0, liso); bloque(.02, h * .23, w, cerca, x + d * .03, y, z, 0, liso); pon(cilindro(h * .1, h * .1, .02, astro, liso), x + d * .042, y + h * .74, z + w * .22, 0, 0, Math.PI / 2); };
   cuadro(-4.1, 2.12, 1, .68, ['#8fc3c9', '#2f6f8f', '#d8c5a0', '#f7efdc']); cuadro(-2.75, 2.3, .62, .5, ['#d98a6a', '#7b4b78', '#31405c', '#f4d9c0']); cuadro(.3, 2.25, .9, .6, ['#b9d3c6', '#4b7a4f', '#2f6650', '#f7efdc']); cuadro(1.7, 2.32, .5, .62, ['#e8dcc3', '#b4553a', '#8a5a35', '#fff6e0']); cuadro(-5.6, 2.05, .7, .9, ['#a9cfd2', '#5fa7a3', '#c9a981', '#f7efdc'], -1);
@@ -33,7 +33,13 @@ export function ponerDetalles({ mundo, letrero, A, H, X, Z, pon, bloque, muro, m
   const gota = l.cloneNode(); { const g = gota.getContext('2d'); g.fillStyle = '#ffffff'; for (const [x, y, r] of [[32, 32, 17], [20, 26, 10], [44, 38, 11], [36, 18, 8], [25, 43, 9], [47, 24, 6]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }
   const agua = mundo.material(new THREE.MeshStandardMaterial({ color: '#7fa9ad', roughness: .06, metalness: .1, map: new THREE.CanvasTexture(gota), transparent: true, opacity: .82, depthWrite: false })), charcos = { bano: [-3.7, 2.75, 3.6], aire: [-5.4, -3.3, 1.5] }, charco = new THREE.Mesh(sombra.geometry, agua); charco.scale.setScalar(.001); charco.frustumCulled = false; escena.add(charco); let mojado = 0, donde = charcos.bano;
   const oferta = letrero(mundo, 'Todo rebajado', 2.1, .44, { fondo: '#b4553a' }); oferta.position.set(3, 3.03, -Z + .03); oferta.visible = false; escena.add(oferta);
-  return { venta(si) { oferta.visible = si; },
+  // ---------- la caja de la puerta: cerrada, abierta con zapatos, vacía o con la flor de Doña Nereida ----------
+  const tela = materialPintado(mundo), encima = new THREE.Group(), parte = l => { const m = new THREE.Mesh(fundir(l), tela); m.castShadow = true; encima.add(m); return m; }, esfera = (a, b, c, k) => pintar(new THREE.SphereGeometry(1, 14, 10).scale(a, b, c), k, liso); encima.rotation.y = .25; cajaPuerta.add(encima);
+  const lado = new THREE.Shape(); lado.moveTo(0, 0); lado.quadraticCurveTo(-.012, .05, .05, .06); lado.lineTo(.095, .062); lado.quadraticCurveTo(.14, .05, .2, .1); lado.lineTo(.262, .15); lado.quadraticCurveTo(.275, .1, .252, .07); lado.lineTo(.248, 0); lado.lineTo(.228, 0); lado.lineTo(.215, .062); lado.quadraticCurveTo(.15, .03, .09, 0);
+  const tacon = () => pintar(new THREE.ExtrudeGeometry(lado, { depth: .05, bevelEnabled: true, bevelSize: .008, bevelThickness: .012, bevelSegments: 2, curveSegments: 6 }).translate(0, 0, -.025).rotateY(-Math.PI / 2), '#c22f3c', liso);
+  const tapas = parte([mover(caja(.66, .012, .51, '#3b2817', liso), 0, .522, 0), ...[-1, 1].flatMap(s => [mover(caja(.02, .2, .54, '#c99a63', liso), s * .42, .57, 0, 0, 0, -s * .95), mover(caja(.68, .2, .02, '#c99a63', liso), 0, .57, s * .345, s * .95)])]), zapatos = parte([mover(caja(.44, .05, .34, '#f0e6d2', liso), 0, .55, 0), ...[-1, 1].flatMap(s => [mover(tacon(), s * .1, .577, -.14), mover(caja(.085, .012, .018, '#e8c15a', liso), s * .1, .685, .03)]), mover(caja(.15, .004, .1, '#8fc3c9', liso), 0, .581, .115, 0, .3)]);
+  const flor = parte([mover(torno([[0, 0], [.07, 0], [.1, .15], [.085, .15], [0, .13]], '#5fa7a3', liso), 0, .51, 0), mover(cilindro(.009, .009, .26, '#3f7a45', liso), 0, .77, 0), ...[-1, 1].map(s => mover(esfera(.07, .012, .03, '#4f8f52'), s * .06, .74, 0, 0, 0, s * .6)), ...[0, 1, 2, 3, 4, 5].map(i => mover(esfera(.05, .05, .018, '#d8573f'), Math.sin(i * 1.047) * .06, .92 + Math.cos(i * 1.047) * .06, 0)), mover(esfera(.036, .036, .028, '#f4d9a0'), 0, .92, -.01)]);
+  return { venta(si) { oferta.visible = si; }, caja(como) { tapas.visible = como === 'abierta' || como === 'vacia'; zapatos.visible = como === 'abierta'; flor.visible = como === 'flor'; },
     /** El charco crece mientras nadie lo arregla y se seca después. */
     averia(a, dt) { const c = a && charcos[a.tipo]; if (c && c !== donde) { donde = c; mojado = 0; } mojado += ((c === donde ? .45 + .55 * Math.min(1, a.t / 25) : 0) - mojado) * (1 - Math.exp(-1.6 * dt)); const s = Math.max(.001, mojado * donde[2] * .5); charco.position.set(donde[0], .011, donde[1]); charco.scale.set(s, 1, s * 1.15); },
     /** Dónde está parada la gente: cada quien lleva su sombra. */

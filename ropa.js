@@ -1,6 +1,7 @@
 // ropa.js: las seis prendas que se cuelgan, se cargan y se venden, y sus colores. Una pieza del negocio = una prenda a la vista.
 import * as THREE from 'three';
-import { fundir, materialPintado, mover, pintar } from './motor/modelar.js';
+import { fundir, mover, pintar } from './motor/modelar.js';
+import { hilo, materialTela } from './tela.js';
 
 export const TELAS = ['#c8452f', '#a8642c', '#2f6f8f', '#e8dcc3', '#4b7a4f', '#7b4b78', '#d98a8f', '#31405c', '#f0efe9', '#b5651d', '#5fa7a3', '#22262e'];
 const MUGRE = new THREE.Color('#6b5337'), BLANCO = { sombra: .25, variar: .08 }, FIJO = { sombra: 0, variar: 0 };
@@ -20,11 +21,11 @@ const PRENDAS = {
 };
 /** Un grupo de prendas que se dibuja de una vez por tipo. poner(i, pieza | null, sitio) la muestra o la esconde. Los ganchos vacíos no cuestan. */
 export function crearColgadas(mundo, cuantas, padre = mundo.scene) {
-  const mat = materialPintado(mundo, { aspereza: .95 }), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), t = new THREE.Vector3(), k = new THREE.Color(), blanco = new THREE.Color('#ffffff'), mallas = {}, puesta = Array(cuantas).fill(null);
-  for (const tipo in PRENDAS) { const m = mallas[tipo] = new THREE.InstancedMesh(fundir(PRENDAS[tipo]()), mat, cuantas); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData.de = []; for (let i = 0; i < cuantas; i++) m.setColorAt(i, blanco); m.count = 0; padre.add(m); }
+  const mat = materialTela(mundo), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), t = new THREE.Vector3(), k = new THREE.Color(), blanco = new THREE.Color('#ffffff'), mallas = {}, puesta = Array(cuantas).fill(null);
+  for (const tipo in PRENDAS) { const m = mallas[tipo] = new THREE.InstancedMesh(fundir(PRENDAS[tipo]()), mat, cuantas); m.geometry.setAttribute('hilo', new THREE.InstancedBufferAttribute(new Float32Array(cuantas * 2), 2)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData.de = []; for (let i = 0; i < cuantas; i++) m.setColorAt(i, blanco); m.count = 0; padre.add(m); }
   /** Al quitar una, la última de su tipo toma su lugar: así nunca quedan huecos. */
-  const quitar = i => { const m = mallas[puesta[i]]; if (!m) return; const de = m.userData.de, a = de.indexOf(i), z = de.length - 1; if (a < z) { m.getMatrixAt(z, M); m.setMatrixAt(a, M); m.getColorAt(z, k); m.setColorAt(a, k); de[a] = de[z]; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; } de.pop(); m.count = z; puesta[i] = null; };
+  const quitar = i => { const m = mallas[puesta[i]]; if (!m) return; const de = m.userData.de, a = de.indexOf(i), z = de.length - 1; if (a < z) { m.getMatrixAt(z, M); m.setMatrixAt(a, M); m.getColorAt(z, k); m.setColorAt(a, k); const h = m.geometry.attributes.hilo; h.setXY(a, h.getX(z), h.getY(z)); h.needsUpdate = true; de[a] = de[z]; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; } de.pop(); m.count = z; puesta[i] = null; };
   return { poner(i, pieza, { x = 0, y = 0, z = 0, giro = 0, mece = 0, tam = 1 } = {}) { if (!pieza) return quitar(i); const tipo = mallas[pieza.tipo] ? pieza.tipo : 'Camiseta', m = mallas[tipo], de = m.userData.de; if (puesta[i] !== tipo) { quitar(i); puesta[i] = tipo; de.push(i); m.count = de.length; } const a = de.indexOf(i);
-      m.setMatrixAt(a, M.compose(v.set(x, y, z), q.setFromEuler(e.set(mece, giro, 0)), t.set(tam * (pieza.ancho ?? 1), tam * Math.min(1.15, pieza.largo ?? 1), tam))); m.instanceMatrix.needsUpdate = true; k.set(TELAS[pieza.tela]); if (pieza.manchada) k.lerp(MUGRE, .62); m.setColorAt(a, k); m.instanceColor.needsUpdate = true; },
+      m.setMatrixAt(a, M.compose(v.set(x, y, z), q.setFromEuler(e.set(mece, giro, 0)), t.set(tam * (pieza.ancho ?? 1), tam * Math.min(1.15, pieza.largo ?? 1), tam))); m.instanceMatrix.needsUpdate = true; k.set(TELAS[pieza.tela]); if (pieza.manchada) k.lerp(MUGRE, .62); m.setColorAt(a, k); m.instanceColor.needsUpdate = true; const h = m.geometry.attributes.hilo; h.setXY(a, ...hilo(pieza)); h.needsUpdate = true; },
     desmontar() { for (const tipo in mallas) { const m = mallas[tipo]; m.removeFromParent(); m.geometry.dispose(); m.dispose(); } mat.dispose(); } };
 }

@@ -14,7 +14,7 @@ export function libre(a, b, cajas, margen = .12) {
 }
 
 export function crearCamaraTienda(mundo, muros) {
-  const c = mundo.camera, L = { x: SALON.x - .2, z: SALON.z - .2, y: SALON.alto - .25 }; let giro = 0, cabe = 1, x = 0, z = 0;
+  const c = mundo.camera, L = { x: SALON.x - .45, z: SALON.z - .2, y: SALON.alto - .25 }; let giro = 0, cabe = 1, lado = 0, x = 0, z = 0;
   c.near = .08; const entre = (v, m) => Math.max(-m, Math.min(m, v));
   const espacio = (giro, { distancia, alto, hombro }, y = alto) => { const s = Math.sin(giro), k = Math.cos(giro), hx = x - k * hombro, hz = z + s * hombro, dx = -s * distancia, dz = -k * distancia; let t = 1; if (dx) t = Math.min(t, ((dx > 0 ? L.x : -L.x) - entre(hx, L.x)) / dx); if (dz) t = Math.min(t, ((dz > 0 ? L.z : -L.z) - entre(hz, L.z)) / dz); return Math.min(t, libre([x, CABEZA, z], [hx + dx, y, hz + dz], muros)); };
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), A = new THREE.Vector3(), B = new THREE.Vector3();
@@ -23,13 +23,15 @@ export function crearCamaraTienda(mundo, muros) {
     frente(desde, hacia, peso) { if (peso < .01) return; const f = peso * peso * (3 - 2 * peso); A.set(...desde); B.set(...hacia); Q.setFromRotationMatrix(M.lookAt(A, B, c.up)); c.position.lerp(A, f); c.quaternion.slerp(Q, f); },
     /** Hacia qué lado girar (-1, 0, 1) para salir de una pared o un perchero cuando la cámara quedó apretada. */
     salida(rumbo, ajustes) { const ya = espacio(rumbo, ajustes); if (ya > .5) return 0; for (const a of [.35, .8, 1.3, 1.9]) { const i = espacio(rumbo + a, ajustes), d = espacio(rumbo - a, ajustes); if (Math.max(i, d) > ya + .12) return i >= d ? 1 : -1; } return 0; },
-    cortar(p, rumbo) { giro = rumbo; x = p.x; z = p.z; cabe = 1; },
-    seguir(p, rumbo, { distancia, alto, hombro, mira, adelante, apertura, inclina = 0 }, dt) {
-      if (c.aspect < 1) { distancia *= 1.45; hombro *= .6; } // en el celular parado, más atrás para ver la tienda
+    cortar(p, rumbo) { giro = rumbo; x = p.x; z = p.z; cabe = 1; lado = 9; },
+    seguir(p, rumbo, { distancia, alto, hombro, mira, bajaCelular = 0, adelante, apertura, inclina = 0 }, dt) {
+      if (c.aspect < 1) { distancia *= 1.45; hombro *= .6; mira -= bajaCelular; } // en el celular parado, más atrás para ver la tienda
       giro += angle(rumbo - giro) * (1 - Math.exp(-14 * dt)); x = damp(x, p.x, 18, dt); z = damp(z, p.z, 18, dt); const s = Math.sin(giro), k = Math.cos(giro), y = Math.min(L.y, alto + inclina);
       const hx = x - k * hombro, hz = z + s * hombro, dx = -s * distancia, dz = -k * distancia; let t = 1; if (dx) t = Math.min(t, ((dx > 0 ? L.x : -L.x) - entre(hx, L.x)) / dx); if (dz) t = Math.min(t, ((dz > 0 ? L.z : -L.z) - entre(hz, L.z)) / dz);
-      t = Math.max(.14, Math.min(t, libre([x, CABEZA, z], [hx + dx, y, hz + dz], muros))); cabe = Math.min(t, damp(cabe, t, 2.6, dt)); const f = cabe, cerca = 1 - f; // al centro cuando no cabe: el hombro también se recoge
-      c.position.set(entre(x - k * hombro * f + dx * f, L.x), Math.min(L.y, y + cerca * cerca * .75), entre(z + s * hombro * f + dz * f, L.z)); c.up.set(0, 1, 0); c.lookAt(x - k * hombro * f + s * adelante * f, mira - inclina * .6, z + s * hombro * f + k * adelante * f);
+      t = Math.max(.14, Math.min(t, libre([x, CABEZA, z], [hx + dx, y, hz + dz], muros))); cabe = Math.min(t, damp(cabe, t, 2.6, dt)); const f = cabe, cerca = 1 - f, sube = Math.min(L.y, y + cerca * cerca * .75), donde = l => [entre(x - k * l + dx * f, L.x), sube, entre(z + s * l + dz * f, L.z)];
+      // Cuando no cabe, el hombro se recoge pero no del todo, para que el pelo no tape el frente; si ahí algo tapa a Viky, va al centro.
+      const quiere = hombro * (.45 + .55 * f), pide = libre([x, CABEZA, z], donde(quiere), muros) < 1 ? hombro * f : quiere; lado = Math.min(pide, damp(lado, pide, 3, dt));
+      c.position.set(...donde(lado)); c.up.set(0, 1, 0); c.lookAt(x - k * lado + s * adelante * f, mira - inclina * .6, z + s * lado + k * adelante * f);
       c.fov = c.aspect < 1 ? apertura * 1.2 : apertura; c.updateProjectionMatrix();
     } };
 }
