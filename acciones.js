@@ -1,0 +1,30 @@
+// acciones.js: qué pasa al usar cada cosa. accionDe() mira cómo está el negocio y dice el texto, si se puede y qué hace.
+import { texto } from './objetos.js';
+import { DIAS } from './reglas.js';
+import { dinero, precio } from './precio.js';
+
+const corta = p => `${p.nombre.toLowerCase()} · ${dinero(precio(p))}`, no = t => ({ si: false, t }), saca = (l, p) => l.splice(l.indexOf(p), 1)[0];
+/** { t: texto, si: se puede, hacer(): mensaje, repite: sigue con la tecla puesta, dura: segundos } */
+export function accionDe(o, n, on, N) {
+  const m = n.manos, limpia = m.filter(p => !p.manchada).sort((a, b) => b.valor - a.valor)[0], sucias = m.filter(p => p.manchada), si = (t, hacer, mas) => ({ si: true, t, hacer, ...mas });
+  if (o.cambia) return si(texto(o.accion, on[o.cambia]), () => { on[o.cambia] = !on[o.cambia]; return texto(o.hecho, on[o.cambia]); });
+  switch (o.id) {
+    case 'bolsas': if (!n.bolsa.length) return no('No quedan bolsas por abrir'); if (m.length >= N.manos) return no('Manos llenas'); return si(`Sacar una pieza (quedan ${n.bolsa.length})`, () => { const p = n.bolsa.pop(); m.push(p); return `${p.nombre} · ${dinero(p.valor)}${p.manchada ? ' · manchada' : ''}`; }, { repite: true });
+    case 'percheros': { const p = limpia ?? sucias[0], lleno = !n.perchas[o.barra].includes(null); if (!p && n.orden > .95) return no('Todo en orden'); if (!p) return si('Acomodar ropa', () => { n.orden = Math.min(1, n.orden + .2); return 'Se ve más ordenado'; }, { dura: 1 }); if (lleno) return no('Perchero lleno'); return si(`Colgar ${corta(p)}${p.manchada ? ', manchada' : ''}`, () => { n.colgar(saca(m, p), o.barra); return `A la venta en ${dinero(precio(p))}`; }, { repite: !!limpia }); }
+    case 'lavadora': { const q = n.maquinas[o.maquina]; if (q.t > 0) return no(`Lavando: faltan ${Math.ceil(q.t)} s`); if (q.piezas.length) { if (m.length >= N.manos) return no('Manos llenas'); return si(`Sacar la ropa limpia (${q.piezas.length})`, () => { while (q.piezas.length && m.length < N.manos) m.push(q.piezas.pop()); return 'Quedó como nueva'; }); }
+      if (!sucias.length) return no('Trae ropa manchada'); if (!n.jabon) return no('No queda jabón'); if (!on.luces) return no('Prende las luces primero'); return si(`Lavar ${sucias.length === 1 ? 'una pieza' : `${sucias.length} piezas`}`, () => { for (const p of sucias) q.piezas.push(saca(m, p)); q.t = N.lavado; n.jabon--; n.luz += N.gasto.lavado; return 'La lavadora arranca'; }, { lava: true }); }
+    case 'jabones': return n.caja < N.precioJabon ? no('No alcanza para jabón') : si(`Comprar jabón · ${dinero(N.precioJabon)} (quedan ${n.jabon})`, () => { n.caja -= N.precioJabon; n.jabon += 4; return 'Cuatro lavadas más'; });
+    case 'fotos': if (!limpia) return no(sucias.length ? 'Está manchada: lávala primero' : 'Trae una pieza limpia'); if (n.cupo() >= N.cupoLinea) return no(n.pedidos.length ? 'Página llena: envía los pedidos' : 'La página está llena'); if (!on.aro || !on.luces) return no('Falta luz para la foto'); return si(`Retratar ${corta(limpia)}${limpia.valor < N.barata ? ', difícil de vender en línea' : ''}`, () => { n.borradores.push({ p: saca(m, limpia) }); return 'Foto lista. Publícala en la computadora'; }, { dura: 1.1 });
+    case 'compu': { const q = n.pendientes(), ofertas = n.linea.filter(l => l.oferta).length; if (!on.luces) return no('La computadora no prende sin luz'); return si(ofertas ? `Contestar ${ofertas === 1 ? 'un mensaje' : `${ofertas} mensajes`}` : q ? `Publicar ${q === 1 ? 'una pieza' : `${q} piezas`}` : 'Ver la página', n.compu, { dura: .35 }); }
+    case 'cliente': return si(`Hablar con ${o.cliente.nombre}`, () => n.charlar(o.cliente), { dura: .25 });
+    case 'paquete': return !n.pedidos.length ? no('Nada por enviar') : si(`Enviar ${n.pedidos.length === 1 ? 'un pedido' : `${n.pedidos.length} pedidos`}`, () => { const v = n.pedidos.reduce((s, q) => s + Math.max(1, q.precio - N.envio), 0); n.vendidas += n.pedidos.length; n.pedidos.length = 0; n.caja += v; return `Entraron ${dinero(v)}, ya sin el envío`; }, { dura: 1 });
+    case 'mostrador': { const c = n.primero(); if (!c) return no('No hay nadie en fila'); return si(c.tipo === 'compra' ? `Cobrar ${dinero(n.cobro(c))}` : c.tipo === 'vale' ? 'Cobrar con vale' : c.tipo === 'vende' ? `Ver lo que trae ${c.nombre}` : `Atender a ${c.nombre}`, n.atender, { dura: .4 }); }
+    case 'canasto': { const g = n.guardado[o.id]; if (m.length) return g.length + m.length > 6 ? no('No cabe más') : si('Dejar la ropa aquí', () => { g.push(...m.splice(0)); return `${g.length} guardadas`; }); return g.length ? si(`Recoger ropa (${g.length})`, () => { m.push(...g.splice(0, N.manos)); return 'En tus manos'; }) : no('Vacío'); }
+    case 'mesa': return n.orden > .95 ? no('Todo en orden') : si('Doblar la ropa', () => { n.orden = Math.min(1, n.orden + .3); return 'Se ve más ordenado'; }, { dura: 1.2 });
+    case 'vitrina': { const p = n.vitrina[o.lugar]; if (!p && limpia) return si(`Vestir con ${corta(limpia)}`, () => { n.vitrina[o.lugar] = saca(m, limpia); n.cambios++; return 'Llama gente desde la calle'; }, { dura: 1 }); return p ? si('Girar el maniquí', () => `${p.nombre} · ${dinero(precio(p))}`) : no('Trae una pieza limpia para vestirlo'); }
+    case 'aviso': return si('Leer las cuentas', () => { const c = n.cuenta(); return `${DIAS[c.dia]}: ${dinero(c.monto)} por ${c.nombre}`; });
+    case 'corcho': return si('Revisar los vales', () => n.vales ? `Debes ${dinero(n.vales)} en ropa` : 'No debes ningún vale');
+    case 'reloj': return si('Mirar la hora', () => `Cierras en ${Math.ceil(N.dia - n.t)} s`);
+    default: return si(texto(o.accion, true), () => texto(o.hecho, true));
+  }
+}

@@ -1,0 +1,41 @@
+// clientes.js: la gente. Entra, saluda, mira, conversa, hace fila, se cansa y se va. Aquí solo hay reglas; el dibujo está en gente.js.
+import { angle, clamp } from './motor/mate.js';
+import { BUSCA, FRASES, VECINOS } from './charlas.js';
+import { PERCHEROS } from './objetos.js';
+import { precio } from './precio.js';
+
+const PUERTA = [3, -7.5], BOLSAS = [-1.3, 3], FILA = [[-2.5, -1.3], [-2.5, -.5], [-2.5, .3], [-2.5, 1.1], [-1.8, 1.1], [-1.8, .3], [-1.8, -.5], [-1.8, -1.3]];
+const ANTE = [...PERCHEROS.flatMap((p, b) => [[p.x - .8, p.z, b], [p.x + .8, p.z, b]]), [4.8, -1.6, 4], [4.8, 0, 4], [4.8, 1.6, 4], [-.4, -6.5, -1]]; // desde dónde se mira la ropa
+export function crearClientes(n, camino, N, on) {
+  const z = n.z, lista = [], TIPOS = Object.keys(BUSCA), uno = l => l[Math.floor(z() * l.length)]; let proximo = N.primero, folio = 0; const s = { lista };
+  const ir = (c, x, y) => { c.campo = camino.hacia(x, y); };
+  const fuera = (c, feliz) => { c.estado = 'sale'; c.enFila = c.quieto = false; c.feliz = feliz; const i = n.fila.indexOf(c); if (i >= 0) n.fila.splice(i, 1); ir(c, ...PUERTA); };
+  const formar = c => { c.estado = 'fila'; n.fila.push(c); c.paciencia = c.aguante = N.paciencia * (.85 + z() * .3); };
+  const mirar = c => { const v = uno(ANTE); c.estado = 'va'; c.barra = v[2]; ir(c, v[0], v[1] + Math.round((z() - .5) * 3) * .4 * (v[2] >= 0)); };
+  function entra() { const q = n.quejas.findIndex(q => q.t <= 0), azar = z(), ya = new Set(lista.map(c => c.quien)), libres = VECINOS.map((_, i) => i).filter(i => !ya.has(i)), vuelve = q >= 0 && !ya.has(n.quejas[q].quien) ? n.quejas[q].quien : uno(libres), v = VECINOS[vuelve];
+    const c = { id: ++folio, quien: vuelve, nombre: v.nombre, x: PUERTA[0], z: PUERTA[1], rumbo: 0, velocidad: 0, prisa: 1.5 + z() * .4, vueltas: 0, animo: 0, pieza: null, enFila: false, quieto: false, charlado: false, dice: '', hablando: 0, quejo: false };
+    c.di = tema => { c.dice = uno(FRASES[tema]); c.hablando = 1.6 + c.dice.length * .045; n.voces.push({ voz: v.voz, largo: c.dice.length }); }; c.listo = feliz => fuera(c, feliz);
+    c.lleva = p => { c.pieza = p; formar(c); }; c.busca = ({ p, b }) => { c.reserva = p; c.estado = 'va'; c.barra = b; ir(c, ...(ANTE.find(a => a[2] === b) ?? ANTE[0])); };
+    if (q >= 0) { c.tipo = 'queja'; c.pieza = n.quejas.splice(q, 1)[0].p; c.di('queja'); formar(c); } else if (folio > 1 && azar < N.mezcla.vende) { c.tipo = 'vende'; c.pieza = n.pieza({ min: 12, factor: N.ofrecido, mancha: .35 }); c.pide = N.pide[0] + z() * (N.pide[1] - N.pide[0]); c.di('vende'); formar(c); }
+    else if (folio > 1 && azar < N.mezcla.vende + N.mezcla.dona) { c.tipo = 'dona'; c.estado = 'va'; c.di('dona'); ir(c, ...BOLSAS); } else { c.tipo = n.vales > 5 && z() < N.mezcla.vale ? 'vale' : 'compra'; c.quiere = { tipo: uno(TIPOS), tope: 12 + Math.floor(z() * 5) * 5 }; c.di(c.tipo === 'vale' ? 'vale' : 'entra'); mirar(c); } lista.push(c); }
+  function escoge(c) { if (c.reserva) { const p = c.reserva; c.reserva = null; n.cambios++; return c.lleva(p); }
+    const hay = n.colgadas().filter(q => c.barra < 0 ? q.b < 2 : q.b === c.barra); let mejor = null, m = 0; for (let i = 0; i < 4 && hay.length; i++) { const q = uno(hay), v = precio(q.p) * (.6 + z() * .8) * (q.p.tipo === c.quiere.tipo ? 1.4 : 1); if (v > m) { m = v; mejor = q; } }
+    const gusta = mejor ? N.antojo + c.animo + .25 * n.orden - (mejor.p.manchada ? .4 : 0) - Math.min(.35, N.mugre * n.colgadas().filter(q => q.p.manchada).length) + (precio(mejor.p) > 7 ? .12 : 0) : 0; if (mejor && z() < gusta) { n.quitar(mejor); n.orden = Math.max(0, n.orden - .03); c.di('escoge'); c.lleva(mejor.p); } else if (++c.vueltas < 2) mirar(c); else { c.di('nada'); fuera(c, null); } }
+  const comenta = c => c.di(!on.luces ? 'oscuro' : !on.aire && z() < .6 ? 'calor' : n.orden < .35 ? 'regado' : 'mira');
+  s.puedeHablar = c => !c.charlado && (c.tipo === 'compra' || c.tipo === 'vale') && (c.estado === 'va' || c.estado === 'mira') && !c.reserva;
+  s.paso = (h, viky) => { for (const q of n.quejas) q.t -= h;
+    const quedan = N.dia - n.t; if (on.abierto && (proximo -= h) <= 0) { if (lista.length < N.maximo && quedan > 12) entra(); const abre = N.cada * n.ritmos[n.dia] / clamp(n.fama, .5, 1.4) * (on.letrero ? .93 : 1) * (on.luces ? 1 : 1.9) * (1 - .07 * n.vitrina.filter(Boolean).length); proximo = abre * (.6 + z() * .8); }
+    const calor = on.aire ? 1 : on.abanico ? 1.18 : 1.45, estorbo = n.bolsa.length > N.muchasBolsas ? 1.2 : 1;
+    for (let k = lista.length - 1; k >= 0; k--) { const c = lista[k]; if (c.hablando > 0 && (c.hablando -= h) <= 0) c.dice = '';
+      if (c.quieto) { c.velocidad = 0; c.rumbo += angle(Math.atan2(viky.x - c.x, viky.z - c.z) - c.rumbo) * Math.min(1, h * 8); continue; }
+      if (c.estado === 'fila') { const i = Math.min(n.fila.indexOf(c), FILA.length - 1); if (c.puesto !== i) { c.puesto = i; ir(c, ...FILA[i]); } }
+      const d = c.estado === 'mira' ? null : camino.rumbo(c.campo, c.x, c.z); c.velocidad = d ? c.prisa : 0;
+      if (d) { c.x += d[0] * c.prisa * h; c.z += d[1] * c.prisa * h; c.rumbo += angle(Math.atan2(d[0], d[1]) - c.rumbo) * Math.min(1, h * 9); }
+      if (c.estado === 'va' && !d) { if (c.tipo === 'dona') { n.donar(4); n.avisa('Dejaron una bolsa', 'dato'); fuera(c, true); } else { c.estado = 'mira'; c.t = c.reserva ? .6 : N.mirando[0] + z() * (N.mirando[1] - N.mirando[0]); c.rumbo = c.barra >= 0 ? Math.atan2((PERCHEROS[c.barra]?.x ?? 5.65) - c.x, 0) : Math.PI; if (!c.reserva && !c.dice && z() < .6) comenta(c); } }
+      else if (c.estado === 'mira' && (c.t -= h) <= 0) escoge(c);
+      else if (c.estado === 'fila') { if (!d) { c.enFila = true; c.rumbo += angle(-Math.PI / 2 - c.rumbo) * Math.min(1, h * 8); } if (n.decide?.cliente !== c && c.enFila) c.paciencia -= h * calor * estorbo; if (!c.quejo && c.paciencia < c.aguante * .5) { c.quejo = true; c.di(on.aire ? 'espera' : 'calor'); }
+        if (c.paciencia <= 0) { if (c.tipo === 'compra' || c.tipo === 'vale') { n.devolver(c.pieza); c.pieza = null; } n.fama = clamp(n.fama - .06, .4, 1.4); n.perdidos++; c.di('cansa'); fuera(c, false); } }
+      else if (c.estado === 'sale' && !d) lista.splice(k, 1); } };
+  s.vaciar = () => { for (const c of lista) { if (c.reserva) { n.devolver(c.reserva); c.reserva = null; } if (c.pieza && c.estado !== 'sale' && (c.tipo === 'compra' || c.tipo === 'vale')) { n.devolver(c.pieza); c.pieza = null; } if (c.estado !== 'sale') fuera(c, null); } proximo = N.primero + 1; };
+  return s;
+}

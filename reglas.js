@@ -1,0 +1,39 @@
+// reglas.js: el negocio. Dinero, ropa, cuentas y días. No dibuja nada ni sabe de teclas.
+import { random } from './motor/mate.js';
+import { ponerTratos } from './tratos.js';
+import { dinero } from './precio.js';
+
+export const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'], CUPO = [12, 12, 12, 12, 24]; // piezas que caben en cada perchero
+const TIPOS = [['Blusa', 10], ['Camisa', 11], ['Polo', 9], ['Camiseta', 7], ['Abrigo', 17], ['Chaqueta', 15]];
+
+export function crearNegocio(semilla, N) {
+  const z = random(semilla * 7919 + 3); let folio = 0;
+  const n = { z, dia: 0, t: 0, caja: N.caja, vales: 0, luz: N.luzFija, jabon: N.jabon, orden: .8, fama: 1, manos: [], bolsa: [], perchas: CUPO.map(c => Array(c).fill(null)), maquinas: [{ piezas: [], t: 0 }, { piezas: [], t: 0 }], guardado: { canasto: [] }, borradores: [], voces: [], vitrina: [null, null], linea: [], pedidos: [], fila: [], quejas: [], decide: null, vendidas: 0, perdidos: 0, resultado: null, motivo: '', quiebra: false, liquidadas: 0, avisos: [], cambios: 0 };
+  n.pieza = ({ min = 0, mancha = N.mancha, factor = 1 } = {}) => { const [nombre, base] = TIPOS[Math.floor(z() * TIPOS.length)], marca = z() < .14; return { id: ++folio, tipo: nombre, nombre: marca ? `${nombre} de marca` : nombre, valor: Math.max(min, Math.round(base * (.8 + z() * .5) * (marca ? 1.8 : 1) * factor)), manchada: z() < mancha, tela: Math.floor(z() * 12), ancho: .9 + z() * .3, largo: .85 + z() * .5, giro: (z() - .5) * .35 }; };
+  n.donar = cuantas => { for (let i = 0; i < cuantas; i++) n.bolsa.unshift(n.pieza({ factor: N.donado })); };
+  const ritmos = [...N.ritmos]; for (let i = ritmos.length - 1; i > 0; i--) { const j = Math.floor(z() * (i + 1)); [ritmos[i], ritmos[j]] = [ritmos[j], ritmos[i]]; } n.ritmos = [...ritmos, N.ritmoSabado]; // el orden de días flojos y llenos cambia cada partida
+  for (let b = 0; b < 5; b++) for (let i = 0; i < CUPO[b]; i++) if (z() < N.surtido) n.perchas[b][i] = n.pieza({ mancha: 0, factor: .42 }); n.donar(N.donacion);
+
+  n.avisa = (texto, tono = 'dato') => n.avisos.push({ texto, tono });
+  n.colgar = (p, b) => { const i = n.perchas[b].indexOf(null); if (i < 0) return false; n.perchas[b][i] = p; n.cambios++; return true; };
+  n.devolver = p => { for (let b = 0; b < 5; b++) if (n.colgar(p, b)) return; n.bolsa.push(p); };
+  n.colgadas = () => { const l = []; n.perchas.forEach((r, b) => r.forEach((p, i) => p && l.push({ p, b, i }))); n.vitrina.forEach((p, i) => p && l.push({ p, b: -1, i })); return l; };
+  n.quitar = ({ b, i }) => { if (b < 0) n.vitrina[i] = null; else n.perchas[b][i] = null; n.cambios++; };
+  n.cuenta = () => n.dia <= 2 ? { nombre: 'el agua y el internet', dia: 2, monto: N.agua } : { nombre: 'la renta y la luz', dia: 5, monto: Math.round(N.renta + n.luz) };
+  n.hora = () => { const m = 540 + Math.floor(n.t / N.dia * 48) * 10; return `${(Math.floor(m / 60) + 11) % 12 + 1}:${String(m % 60).padStart(2, '0')}`; };
+
+  function pagar() { const c = n.cuenta(); if (c.dia !== n.dia) return true;
+    if (n.caja < c.monto) for (const s of n.colgadas().sort((a, b) => a.p.valor - b.p.valor)) { if (n.caja >= c.monto) break; n.quitar(s); n.caja += s.p.valor * N.liquida; n.liquidadas++; }
+    if (n.caja < c.monto) { n.resultado = 'pierde'; n.quiebra = true; n.motivo = `No alcanzó para ${c.nombre}: ${dinero(c.monto)}. Tenías ${dinero(n.caja)}, ya con la ropa liquidada.`; return false; }
+    n.caja -= c.monto; n.avisa(`Pagaste ${c.nombre}: ${dinero(c.monto)}`, 'paga'); return true; }
+  n.cerrarDia = () => { n.soltarTrato(); if (!pagar()) return;
+    if (n.dia === 5) { const queda = n.caja - n.vales, gana = queda > N.caja; n.resultado = gana ? 'gana' : 'pierde'; n.motivo = gana ? `Pagaste todo y quedaron ${dinero(queda)}. Empezaste con ${dinero(N.caja)}.` : `Pagaste las cuentas, pero quedaron ${dinero(queda)}${n.vales ? ', sin contar los vales que debes' : ''}. Empezaste con ${dinero(N.caja)}.`; return; }
+    n.dia++; n.t = 0; n.donar(N.donacion); n.avisa(`${DIAS[n.dia]}. Llegó una donación`, 'dia'); };
+  /** Lo que corre solo: reloj, luz, lavadoras y ventas en línea. */
+  n.paso = (h, on) => { if (n.resultado) return; n.t += h; n.luz += h * (on.luces * N.gasto.luces + on.aire * N.gasto.aire + on.abanico * N.gasto.abanico + on.letrero * N.gasto.letrero + on.aro * N.gasto.aro);
+    n.orden = Math.max(0, n.orden - h * .004); n.maquinas.forEach((m, i) => { if (m.t > 0 && (m.t -= h) <= 0) { m.t = 0; for (const p of m.piezas) p.manchada = false; n.avisa('Ropa lista en la lavadora', 'listo'); } });
+    n.pasoEnLinea(h);
+    if (n.t >= N.dia) n.cerrarDia(); };
+
+  ponerTratos(n, N); return n;
+}

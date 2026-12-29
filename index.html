@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<script>/* Versión para jugar: el puente de prueba queda apagado. */Object.defineProperty(globalThis,'__juego',{get(){},set(){}});</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cachivache</title>
+<meta name="claude:search" content="Juego 3D corto: lleva una tienda de segunda mano en Puerto Rico y logra que sea rentable. Se juega con teclado, mando o dedo.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f7d78'/%3E%3Cpath d='M12 7q4 4 8 0l7 5-3 5-3-2v11H11V15l-3 2-3-5z' fill='%23ead9b8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./estilo.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="vista" tabindex="0" aria-label="Vista del juego"></canvas>
+
+<section data-pantalla="titulo" class="pantalla abajo" hidden>
+  <h1>SecondHands</h1>
+  <p>Cachivache es tuya. Llega al sábado con las cuentas pagadas y más dinero que hoy.</p>
+  <button class="principal" data-ir="jugando">Jugar</button>
+  <p class="pista" id="controles">Camina con WASD o las flechas. Usa las cosas con E. Arrastra el ratón para mirar.</p>
+  <button data-ir="ajustes">Ajustes</button>
+</section>
+
+<section data-pantalla="jugando" class="marcador" hidden>
+  <div class="datos"><p id="dia"></p><p id="caja"></p><p id="cuenta"></p></div>
+  <p id="consejo" hidden></p>
+  <p id="manos" hidden></p>
+  <p id="cerca" hidden></p>
+  <p class="globo" hidden></p><p class="globo" hidden></p><p class="globo" hidden></p>
+  <div id="decide" role="dialog" aria-labelledby="d-titulo" hidden><p id="d-quien"></p><ul id="pagina" aria-label="Cachivache en línea" hidden></ul><h2 id="d-titulo"></h2><div id="d-botones"><button><b></b><span></span></button><button><b></b><span></span></button><button><b></b><span></span></button></div></div>
+  <button id="pausar" aria-label="Pausa">Pausa</button>
+</section>
+
+<section data-pantalla="pausa" class="pantalla centro" role="dialog" aria-labelledby="t-pausa" hidden>
+  <h2 id="t-pausa">En pausa</h2>
+  <button class="principal" data-ir="jugando">Seguir</button>
+  <button id="reiniciar">Empezar de nuevo</button>
+  <button data-ir="ajustes">Ajustes</button>
+</section>
+
+<section data-pantalla="fin" class="pantalla centro" role="dialog" aria-labelledby="t-fin" hidden>
+  <h2 id="t-fin"></h2>
+  <p id="resumen"></p>
+  <button class="principal" id="otra">Jugar otra vez</button>
+  <button data-ir="titulo">Salir al inicio</button>
+</section>
+
+<section data-pantalla="ajustes" class="pantalla centro" role="dialog" aria-labelledby="t-aj" hidden>
+  <h2 id="t-aj">Ajustes</h2>
+  <label>Música <input type="range" min="0" max="1" step=".05" data-ajuste="musica"></label>
+  <label>Ambiente <input type="range" min="0" max="1" step=".05" data-ajuste="ambiente"></label>
+  <label>Efectos <input type="range" min="0" max="1" step=".05" data-ajuste="efectos"></label>
+  <button class="principal" id="volver">Listo</button>
+</section>
+
+<div id="aviso" role="status"></div>
+<div id="carga">Preparando el juego</div>
+<script type="module">
+import('./juego.js').catch(e => { console.error(e); document.getElementById('carga').textContent = 'Este navegador no pudo iniciar el 3D. Prueba con una versión reciente de Chrome, Edge, Safari o Firefox.'; });
+</script>
+</body>
+</html>
