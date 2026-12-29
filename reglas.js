@@ -2,6 +2,7 @@
 import { random } from './motor/mate.js';
 import { ponerTratos } from './tratos.js';
 import { ponerPuestos } from './puestos.js';
+import { ponerAverias } from './averias.js';
 import { dinero } from './precio.js';
 
 export const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'], CUPO = [12, 12, 12, 12, 24]; // piezas que caben en cada perchero
@@ -12,7 +13,7 @@ export function crearNegocio(semilla, N) {
   const n = { z, dia: 0, t: 0, caja: N.caja, vales: 0, luz: N.luzFija, jabon: N.jabon, orden: .8, fama: 1, manos: [], bolsa: [], perchas: CUPO.map(c => Array(c).fill(null)), maquinas: [{ piezas: [], t: 0 }, { piezas: [], t: 0 }], almacen: { cerradas: [], ropa: [] }, bulto: null, estorba: false, borradores: [], voces: [], vitrina: [null, null], linea: [], pedidos: [], fila: [], quejas: [], decide: null, vendidas: 0, perdidos: 0, resultado: null, motivo: '', quiebra: false, liquidadas: 0, avisos: [], cambios: 0 };
   n.pieza = ({ min = 0, mancha = N.mancha, factor = 1 } = {}) => { const [nombre, base] = TIPOS[Math.floor(z() * TIPOS.length)], marca = z() < .14; return { id: ++folio, tipo: nombre, nombre: marca ? `${nombre} de marca` : nombre, valor: Math.max(min, Math.round(base * (.8 + z() * .5) * (marca ? 1.8 : 1) * factor)), manchada: z() < mancha, tela: Math.floor(z() * 12), ancho: .9 + z() * .3, largo: .85 + z() * .5, giro: (z() - .5) * .35 }; };
   n.donar = cuantas => { for (let i = 0; i < cuantas; i++) n.bolsa.unshift(n.pieza({ factor: N.donado })); };
-  const ritmos = [...N.ritmos]; for (let i = ritmos.length - 1; i > 0; i--) { const j = Math.floor(z() * (i + 1)); [ritmos[i], ritmos[j]] = [ritmos[j], ritmos[i]]; } n.ritmos = [...ritmos, N.ritmoSabado]; // el orden de días flojos y llenos cambia cada partida
+  const ritmos = [...N.ritmos]; for (let i = ritmos.length - 1; i > 0; i--) { const j = Math.floor(z() * (i + 1)); [ritmos[i], ritmos[j]] = [ritmos[j], ritmos[i]]; } n.ritmos = [...ritmos, N.ritmoViernes, N.ritmoSabado]; n.venta = false; n.aviso = -1; // de lunes a jueves, el orden de días flojos y llenos cambia cada partida; viernes y sábado siempre se llena
   for (let b = 0; b < 5; b++) for (let i = 0; i < CUPO[b]; i++) if (z() < N.surtido) n.perchas[b][i] = n.pieza({ mancha: 0, factor: .42 }); n.donar(N.donacion);
 
   n.avisa = (texto, tono = 'dato') => n.avisos.push({ texto, tono });
@@ -29,14 +30,15 @@ export function crearNegocio(semilla, N) {
     while (n.caja < c.monto && n.almacen.ropa.length) { n.caja += n.almacen.ropa.pop().valor * N.liquida; n.liquidadas++; }
     if (n.caja < c.monto) { n.resultado = 'pierde'; n.quiebra = true; n.motivo = `No alcanzó para ${c.nombre}: ${dinero(c.monto)}. Tenías ${dinero(n.caja)}, ya con la ropa liquidada.`; return false; }
     n.caja -= c.monto; n.avisa(`Pagaste ${c.nombre}: ${dinero(c.monto)}`, 'paga'); return true; }
-  n.cerrarDia = () => { n.soltarTrato(); const cierre = n.cerrarPuestos(); if (!pagar()) return;
+  n.cerrarDia = () => { n.soltarTrato(); const cierre = n.cerrarPuestos(), fiado = n.cerrarAverias(); if (!pagar()) return;
     if (n.dia === 5) { const queda = n.caja - n.vales, gana = queda > N.caja; n.resultado = gana ? 'gana' : 'pierde'; n.motivo = gana ? `Pagaste todo y quedaron ${dinero(queda)}. Empezaste con ${dinero(N.caja)}.` : `Pagaste las cuentas, pero quedaron ${dinero(queda)}${n.vales ? ', sin contar los vales que debes' : ''}. Empezaste con ${dinero(N.caja)}.`; return; }
-    n.dia++; n.t = 0; n.donar(N.donacion); const mesas = cierre.v + n.abrirPuestos(); n.avisa(`${DIAS[n.dia]}. Llegó una donación${mesas ? `. Las mesas pagaron ${dinero(mesas)}` : ''}${cierre.se ? `. ${cierre.se} vendió poco y se fue` : ''}`, 'dia'); };
+    n.dia++; n.t = 0; n.donar(N.donacion + (n.dia >= 4 ? N.finDonan : 0)); const mesas = cierre.v + n.abrirPuestos(); n.avisa(`${n.dia === 4 ? 'Viernes de cobro: hoy se llena' : n.dia === 5 ? 'Sábado: al cerrar pagas la renta' : `${DIAS[n.dia]}. Llegó una donación`}${n.dia >= 4 && n.vales > 5 ? `. Vienen a usar ${dinero(n.vales)} en vales` : ''}${mesas ? `. Las mesas pagaron ${dinero(mesas)}` : ''}${cierre.se ? `. ${cierre.se} vendió poco y se fue` : ''}${fiado.urge ? `. El arreglo de emergencia costó ${dinero(fiado.urge)}` : ''}${fiado.v ? `. Te pagaron ${dinero(fiado.v)} fiados` : ''}${fiado.no ? `. No te pagaron ${dinero(fiado.no)}` : ''}`, 'dia'); };
   /** Lo que corre solo: reloj, luz, lavadoras y ventas en línea. */
   n.paso = (h, on) => { if (n.resultado) return; n.t += h; n.luz += h * (on.luces * N.gasto.luces + on.aire * N.gasto.aire + on.abanico * N.gasto.abanico + on.letrero * N.gasto.letrero + on.aro * N.gasto.aro);
-    n.orden = Math.max(0, n.orden - h * .004); n.maquinas.forEach((m, i) => { if (m.t > 0 && (m.t -= h) <= 0) { m.t = 0; for (const p of m.piezas) p.manchada = false; n.avisa('Ropa lista en la lavadora', 'listo'); } });
-    n.pasoEnLinea(h); n.pasoPuestos(h); const estorba = n.bolsa.length > N.muchasBolsas; if (estorba && !n.estorba) n.avisa('Las bolsas estorban. Llévalas al almacén', 'mal'); n.estorba = estorba;
+    n.orden = Math.max(0, n.orden - h * .004); n.maquinas.forEach((m, i) => { if (m.t > 0 && !n.sinLuz && (m.t -= h) <= 0) { m.t = 0; for (const p of m.piezas) p.manchada = false; n.avisa('Ropa lista en la lavadora', 'listo'); } });
+    n.pasoEnLinea(h); n.pasoPuestos(h); n.pasoAverias(h, on); const estorba = n.bolsa.length > N.muchasBolsas; if (estorba && !n.estorba) n.avisa('Las bolsas estorban. Llévalas al almacén', 'mal'); n.estorba = estorba;
+    if (n.aviso !== n.dia && N.dia - n.t < N.apuro) { n.aviso = n.dia; const c = n.cuenta(), falta = c.monto - n.caja; if (c.dia === n.dia) n.avisa(falta > 0 ? `Ya casi cierras. Te faltan ${dinero(falta)} para ${c.nombre}` : `Ya casi cierras. Tienes para ${c.nombre}`, falta > 0 ? 'mal' : 'paga'); }
     if (n.t >= N.dia) n.cerrarDia(); };
 
-  ponerTratos(n, N); ponerPuestos(n, N); return n;
+  ponerTratos(n, N); ponerPuestos(n, N); ponerAverias(n, N); return n;
 }

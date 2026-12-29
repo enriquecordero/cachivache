@@ -5,6 +5,7 @@ import { crearMundo } from './motor/mundo.js';
 import { angle } from './motor/mate.js';
 import { crearEntrada } from './motor/entrada.js';
 import { crearSonido } from './motor/sonido.js';
+import { crearAmbiente } from './ambiente.js';
 import { crearAviso, crearPantallas } from './motor/pantallas.js';
 import { crearGuardado } from './motor/guardado.js';
 import { crearCamaraTienda } from './camara-tienda.js';
@@ -19,7 +20,7 @@ import { PARAMETROS as P } from './parametros.js';
 const $ = id => document.getElementById(id), lienzo = $('vista'), guardado = crearGuardado('secondhands');
 const ajustes = { musica: .5, ambiente: .8, efectos: .9, ...guardado.cargar('ajustes', {}) };
 const aspecto = ASPECTOS[0]; await cargarModelos(VECINOS.map(v => v.id));
-const mundo = crearMundo(lienzo, { palette: aspecto.paleta }), lugar = crearLugar(mundo, aspecto), entrada = crearEntrada(lienzo, { mirar: true, botones: [{ accion: 'saltar', texto: 'Bolsa' }, { accion: 'usar', texto: 'Usar' }] }), sonido = crearSonido(ajustes), avisar = crearAviso($('aviso')), camara = crearCamaraTienda(mundo, lugar.muros);
+const mundo = crearMundo(lienzo, { palette: aspecto.paleta }), lugar = crearLugar(mundo, aspecto), entrada = crearEntrada(lienzo, { mirar: true, botones: [{ accion: 'saltar', texto: 'Bolsa' }, { accion: 'usar', texto: 'Usar' }] }), sonido = crearSonido(ajustes), avisar = crearAviso($('aviso')), camara = crearCamaraTienda(mundo, lugar.muros), ambiente = crearAmbiente(sonido);
 let nivel = null, semilla = 1, giro = 0, inclina = 0, miro = 0, junto = 0, frente = 0; const COMPU = lugar.estaciones.find(o => o.id === 'compu'); // miro: segundos que faltan para que la cámara vuelva sola
 
 function empezar(s = semilla) { semilla = s; nivel?.desmontar(); nivel = crearNivel(mundo, lugar, { semilla, avisar, sonido }); inclina = miro = 0; camara.cortar(nivel.quien, giro = nivel.quien.rumbo); }
@@ -41,7 +42,7 @@ if (!true) addEventListener('keydown', e => { if (!globalThis.__juego) return; c
 mundo.correr({ semilla, entrada, hz: 120,
   paso(h) { const e = entrada.leer(); if (e.pulso('pausa')) pantallas.ir(pantallas.jugando ? 'pausa' : pantallas.es('pausa') ? 'jugando' : pantallas.actual); if (!pantallas.jugando) return; if (e.miraX || e.miraY) { giro -= e.miraX * P.mirada.raton; inclina = Math.max(-.5, Math.min(.9, inclina + e.miraY * P.mirada.sube)); miro = P.mirada.espera; } else miro = Math.max(0, miro - h); nivel.camara = giro; nivel.paso(h, e); if (nivel.resultado) terminar(); },
   cuadro(dt, alfa) { const q = nivel.quien; nivel.cuadro(dt, alfa); const dif = angle(q.rumbo - giro); if (pantallas.jugando && !miro && !nivel.usando && !nivel.negocio.decide) giro += dif * (1 - Math.exp(-dt * 1.5)) * Math.min(1, Math.hypot(q.vx, q.vz) / 3) * Math.max(0, .35 + .65 * Math.cos(dif)); if (pantallas.jugando && !miro && !nivel.negocio.decide) giro += camara.salida(giro, P.camara) * Math.min(dt, .05) * 1.7; const trato = nivel.negocio.decide, con = trato?.cliente; junto += ((con ? 1 : 0) - junto) * (1 - Math.exp(-5 * dt)); if (con && pantallas.jugando) giro += angle(Math.atan2(con.x - q.x, con.z - q.z) + .5 - giro) * (1 - Math.exp(-4 * dt)); camara.seguir(q, giro, { ...P.camara, distancia: P.camara.distancia * (1 - .22 * junto), adelante: P.camara.adelante * (1 - .3 * junto), mira: P.camara.mira + .12 * junto, inclina }, dt); frente += ((trato?.compu ? 1 : 0) - frente) * (1 - Math.exp(-6 * dt)); camara.frente([COMPU.x + .05, 1.36, COMPU.z - .82], [COMPU.x - (innerWidth > 760 ? .42 : 0), innerWidth > 760 ? .95 : .62, COMPU.z + .1], frente); nivel.verViky(frente < .5); mundo.sombraEn({ x: 0, y: 0, z: 0 });
-    tablero.cuadro(nivel, entrada.con, dt, pantallas.jugando); },
+    ambiente.cuadro(nivel, lugar, dt, pantallas.jugando); tablero.cuadro(nivel, entrada.con, dt, pantallas.jugando); },
   estado: () => ({ pantalla: pantallas.actual, ...nivel.estado() }), reiniciar(s) { empezar(s); if (!pantallas.jugando) pantallas.ir('jugando'); empezar(s); } });
 if (globalThis.__juego) globalThis.__juego.lugar = lugar; // para medir pasillos desde las pruebas
 await mundo.lista(); $('carga').remove(); $('controles').textContent = entrada.con === 'dedo' ? 'Camina con la palanca, toca Usar y arrastra el dedo para mirar.' : 'Camina con WASD o las flechas. Usa las cosas y habla con E. Espacio carga una bolsa entera. Arrastra el ratón para mirar.';

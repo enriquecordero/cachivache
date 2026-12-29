@@ -3,20 +3,21 @@ import { clamp } from './motor/mate.js';
 import { BUSCA } from './charlas.js';
 import { dinero, precio } from './precio.js';
 
-export const PRECIOS = [['Barato', 1.1, .6, .08], ['Precio justo', 1.35, 1, .2], ['Caro', 1.7, 1.6, .62]]; // nombre, por cuánto se multiplica, cuánto tarda, cuántas veces nadie escribe
+export const PRECIOS = [['Barato', 1.1, .6, .08], ['Precio justo', 1.35, 1, .2], ['Caro', 1.7, 1.6, .8]]; // nombre, por cuánto se multiplica, cuánto tarda, cuántas veces nadie escribe
 export function ponerTratos(n, N) {
   const z = n.z, fama = v => { n.fama = clamp(n.fama + v, .4, 1.4); }, guarda = p => { if (n.manos.length < N.manos && !n.bulto) n.manos.push(p); else n.bolsa.push(p); }, abre = d => { n.decide = { i: 0, ...d }; return ''; };
   n.abre = abre; n.elegir = i => { const d = n.decide, o = d?.opciones[i]; if (!o) return ''; if (o.no) return o.no; n.decide = null; if (d.cliente) d.cliente.quieto = false; return o.hacer() ?? ''; };
   n.soltarTrato = () => { if (n.decide?.cliente) n.decide.cliente.quieto = false; n.decide = null; };
-  const cobro = c => Math.max(1, Math.round(precio(c.pieza) * (c.rebaja ?? 1)));
+  const cobro = c => Math.max(1, Math.round(precio(c.pieza) * Math.min(c.rebaja ?? 1, n.venta ? N.venta.precio : 1)));
   function cobrar(c, v) { n.caja += v; n.vendidas++; fama(.015); if (c.pieza.manchada && z() < N.queja) n.quejas.push({ p: c.pieza, t: 18 + z() * 40, quien: c.quien }); c.di('gracias'); c.listo(true); return `Cobraste ${dinero(v)}`; }
 
   // ---------- en la caja ----------
   n.primero = () => n.fila.find(c => c.enFila); n.cobro = cobro;
   n.atender = () => { const c = n.primero(); if (!c) return 'No hay nadie en fila'; const p = c.pieza; if (c.tipo === 'puesto') return n.pedirEspacio(c);
+    if (c.tipo === 'compra' && n.sinLuz && c.tarjeta) return n.sinTarjeta(c, cobro(c));
     if (c.tipo === 'compra') { const v = cobro(c), da = Math.round(v * .7), mitad = Math.round((v + da) / 2); if (c.trato || v < 9 || z() > N.regatea) return cobrar(c, v); c.trato = true;
       return abre({ tipo: 'regatea', cliente: c, valor: v, titulo: `«¿Me la dejas en ${dinero(da)}?»`, opciones: [{ t: `Aceptar ${dinero(da)}`, d: 'Se va feliz', hacer: () => { fama(.03); return cobrar(c, da); } }, { t: `Dejarlo en ${dinero(mitad)}`, d: 'Casi siempre acepta', hacer: () => z() < .85 ? cobrar(c, mitad) : noTrato(c) }, { t: `Pedir ${dinero(v)}`, d: 'Puede que se vaya', hacer: () => z() < .5 ? cobrar(c, v) : noTrato(c) }] }); }
-    if (c.tipo === 'vale') { const v = precio(p), usa = Math.min(v, n.vales); n.vales -= usa; n.caja += v - usa; n.vendidas++; c.di('gracias'); c.listo(true); return `Pagó con vale: ${dinero(usa)}`; }
+    if (c.tipo === 'vale') { const v = cobro(c), usa = Math.min(v, n.vales); n.vales -= usa; n.caja += v - usa; n.vendidas++; c.di('gracias'); c.listo(true); return `Vale de ${dinero(usa)}${v > usa ? ` y ${dinero(v - usa)} en efectivo` : ''}`; }
     const mancha = p.manchada ? ', manchada' : '', no = v => n.caja < v ? 'No hay tanto en la caja' : null, queda = si => { if (si) { c.pieza = null; guarda(p); } c.listo(si); };
     if (c.tipo === 'vende') { const v = Math.max(1, Math.round(p.valor * c.pide)), vale = Math.max(1, Math.round(p.valor * N.pagaVale)); return abre({ tipo: 'vende', cliente: c, valor: p.valor, manchada: p.manchada, efectivo: v, titulo: `«Te vendo esto en ${dinero(v)}» ${p.nombre}${mancha}. Vale ${dinero(p.valor)}${p.manchada ? ' limpia' : ''}`, opciones: [{ t: 'Pagar en efectivo', d: `${dinero(v)} de la caja`, no: no(v), hacer: () => { n.caja -= v; c.di('gracias'); queda(true); return `Pagaste ${dinero(v)}`; } }, { t: 'Dar un vale', d: `Debes ${dinero(vale)} en ropa`, hacer: () => { n.vales += vale; c.di('gracias'); queda(true); return `Debes ${dinero(n.vales)} en vales`; } }, { t: 'Decir que no', d: 'Se lleva su ropa', hacer: () => { fama(-.025); c.di('notrato'); queda(false); return 'Se llevó su ropa'; } }] }); }
     const v = precio(p); return abre({ tipo: 'queja', cliente: c, valor: v, titulo: `«¡Me vendiste esto manchado!» ${p.nombre}`, opciones: [{ t: 'Devolver el dinero', d: `${dinero(v)} de la caja`, no: no(v), hacer: () => { n.caja -= v; fama(.02); c.di('gracias'); queda(true); return `Devolviste ${dinero(v)}`; } }, { t: 'Dar un vale', d: `Debes ${dinero(v + 3)} en ropa`, hacer: () => { n.vales += v + 3; fama(.02); c.di('gracias'); queda(true); return `Debes ${dinero(n.vales)} en vales`; } }, { t: 'Decir que no', d: 'Vendrá menos gente', hacer: () => { fama(-.18); c.di('molesta'); queda(false); return 'Lo va a contar por ahí'; } }] }); };

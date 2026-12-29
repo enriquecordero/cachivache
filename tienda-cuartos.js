@@ -14,7 +14,7 @@ export function ponerCuartos({ mundo, A, H, pon, bloque, muro, movil, letrero, e
 
   // ---------- probadores: dos cabinas con cortina contra la otra pared ----------
   for (const z of [3.45, 4.7, 5.95]) bloque(1.3, 2.15, .06, A.pared, 5.35, 0, z, 0, liso); bloque(.05, .06, 2.56, A.madera, 4.72, 2.15, 4.7, 0, liso);
-  for (const [z, nombre] of [[4.08, 'cortina1'], [5.33, 'cortina2']]) { const n = 11, ancho = 1.12; movil(nombre, 4.74, 0, z - .56, () => { for (let i = 0; i < n; i++) pon(cilindro(.06, .05, 1.85, i % 2 ? A.acento : A.ropa, { ...liso, lados: 8 }), 4.74 + (i % 2) * .035, 1.17, z - .56 + (i + .5) * ancho / n); }); bloque(.4, .42, .35, A.madera, 5.72, 0, z, 0, liso); bloque(.02, 1.4, .5, '#b9d3d6', 5.97, .5, z, 0, liso); } // cortina, banqueta y espejo
+  for (const [z, nombre] of [[4.08, 'cortina1'], [5.33, 'cortina2']]) { const n = 11, ancho = 1.12; movil(nombre, 4.74, 0, z - .56, () => { for (let i = 0; i < n; i++) pon(cilindro(.06, .05, 1.85, i % 2 ? '#ead9b8' : '#b4553a', { ...liso, lados: 8 }), 4.74 + (i % 2) * .035, 1.17, z - .56 + (i + .5) * ancho / n); }); bloque(.4, .42, .35, A.madera, 5.72, 0, z, 0, liso); bloque(.02, 1.4, .5, '#b9d3d6', 5.97, .5, z, 0, liso); } // cortina, banqueta y espejo
   movil('espejo', 5.35, .3, 3.39, () => { bloque(.75, .8, .03, A.madera, 5.35, .3, 3.4, 0, liso); bloque(.65, .7, .02, '#b9d3d6', 5.35, .35, 3.38, 0, liso); }); // espejo bajito de la zapatería
   const prueba = letrero('Probadores', 1.3, .26, { fondo: A.zocalo }); prueba.position.set(4.68, 2.34, 4.7); prueba.rotation.y = -Math.PI / 2; escena.add(prueba); muro(5.35, 4.7, .68, 1.3, 2.45);
 

@@ -80,3 +80,4 @@ body:not([data-otra]) .botones-tactil button:first-child{display:none}
 @media (max-height:480px) and (orientation:landscape){#aviso{top:122px}}
 @media (max-width:760px){.datos:has(#fila:not([hidden]))~#manos{top:138px}.datos:has(#fila:not([hidden]))~#consejo{top:178px}}
 @media (max-height:480px) and (orientation:landscape){#manos{left:50%;transform:translateX(-50%)}}
+#consejo,#aviso{z-index:3;background:#143139} /* lo que avisa va delante de los globos, y sin transparencia para que se lea */

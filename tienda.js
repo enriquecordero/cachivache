@@ -5,6 +5,7 @@ import { random } from './motor/mate.js';
 import { crearObjetos, OBJETOS, PERCHEROS } from './objetos.js';
 import { crearColgadas, TELAS } from './ropa.js';
 import { MODELOS } from './modelos.js';
+import { ponerDetalles } from './tienda-detalles.js';
 import { ponerMesas } from './tienda-puestos.js';
 import { ponerCuartos } from './tienda-cuartos.js';
 import { caja, cilindro, fundir, materialPintado, mover, pintar, torno, tubo } from './motor/modelar.js';
@@ -36,7 +37,7 @@ export function crearTienda(mundo, A) {
     color: `{ vec2 g=vWP.xz/.5, c=fract(g)-.5; float f=fwidth(g.x)+fwidth(g.y), r=length(abs(c)-.5), q=abs(c.x)+abs(c.y);
       vec3 t=mix(uB,uA,smoothstep(.30-f,.30+f,r)); t=mix(uC,t,smoothstep(.17-f,.17+f,r)); t=mix(uC,t,smoothstep(.15-f,.15+f,q));
       t*=1.-.35*smoothstep(.485-f,.485+f,max(abs(c.x),abs(c.y))); float uso=fbm(vWP.xz*.9)*.7+fbm(vWP.xz*6.)*.3; t=mix(t,vec3(dot(t,vec3(.33)))*1.1,smoothstep(.35,.7,uso)*.4)*(.8+.35*uso);
-      diffuseColor.rgb=mix(uA*.8,t,uLosa); }`, rough: 'roughnessFactor+=.3*uLosa*(fbm(vWP.xz*3.)-.4);' });
+      t=mix(t,uA*.86,.22); diffuseColor.rgb=mix(uA*.8,t,uLosa); }`, rough: 'roughnessFactor+=.3*uLosa*(fbm(vWP.xz*3.)-.4);' });
   const piso = new THREE.Mesh(new THREE.PlaneGeometry(X * 2, Z * 2).rotateX(-Math.PI / 2), matPiso); piso.receiveShadow = true; escena.add(piso);
   mundo.capas.agregar('losa', { nombre: 'Losa gastada', donde: 'todo el piso', debeVerse: 'dibujo de losa criolla, más pálido donde se camina', alCambiar: si => { uLosa.value = si ? 1 : 0; } });
 
@@ -52,7 +53,7 @@ export function crearTienda(mundo, A) {
   const carteles = ['Abierto', 'Cerrado'].map((p, i) => { const l = letrero(mundo, p, .62, .24, { fondo: i ? '#8f2f26' : A.zocalo }); l.position.set(2.75, 1.6, f + .08); escena.add(l); return l; });
   bloque(.1, .16, .03, '#f2f4f2', 1.75, 1.2, f + .115, 0, liso); bloque(.03, .06, .03, '#c4cbca', 1.75, 1.25, f + .135, 0, liso); // interruptor
   const cristal = new THREE.Mesh(fundir([mover(caja(6.6, 2.25, .02, '#ffffff'), -1.95, 1.62, f), mover(caja(1.6, 1.95, .02, '#ffffff'), 3, 1.12, f)]), mundo.material(new THREE.MeshStandardMaterial({ color: '#cfe6e6', transparent: true, opacity: .1, roughness: .05, depthWrite: false }))); escena.add(cristal);
-  const nombre = letrero(mundo, 'Cachivache', 4.4, .8, { tinta: '#fff3d0' }); nombre.position.set(-1.95, 2.25, f - .03); nombre.rotation.y = Math.PI; escena.add(nombre);
+  const nombre = letrero(mundo, 'Cachivache', 2.02, .5, { tinta: '#fff3d0' }); nombre.position.set(-1.95, 2.25, f - .03); nombre.rotation.y = Math.PI; escena.add(nombre);
   const interior = letrero(mundo, 'Cachivache', 3.2, .7, { fondo: A.zocalo }); interior.position.set(0, 2.45, Z - .06); interior.rotation.y = Math.PI; escena.add(interior); bloque(3.36, .84, .04, A.madera, 0, 2.03, Z - .02, 0, liso);
 
   // ---------- la calle, para que haya algo detrás del cristal ----------
@@ -80,7 +81,7 @@ export function crearTienda(mundo, A) {
 
   // ---------- 3. lavadora y secadora ----------
   for (const [x, k, n] of [[2.85, '#eef0ee', 'lavadora'], [3.95, '#dfe3e1', 'secadora']]) movil(n, x, 0, 7.35, () => { bloque(.95, 1.05, .85, k, x, 0, 7.35); bloque(.95, .16, .1, '#8f9aa0', x, 1.05, 7.72, 0, liso); pon(cilindro(.3, .3, .05, '#9aa4a9', { ...liso, lados: 28 }), x, .52, 6.91, Math.PI / 2); pon(cilindro(.22, .22, .06, '#24323c', { ...liso, lados: 28 }), x, .52, 6.9, Math.PI / 2); bloque(.5, .06, .02, '#4a5a66', x - .12, .92, 6.92, 0, liso); }); muro(3.4, 7.35, 1.05, .45);
-  bloque(1.5, .05, .3, A.madera, 3.4, 1.7, 7.83, 0, liso); movil('jabones', 3.4, 1.75, 7.8, () => { for (const [x, k] of [[2.95, '#e2543d'], [3.2, '#2f7fb0'], [3.6, '#f0c23d'], [3.85, '#e8e6df']]) pon(cilindro(.08, .07, .28, k, liso), x, 1.89, 7.8); });
+  bloque(1.5, .05, .3, A.madera, 3.4, 1.7, 7.83, 0, liso); movil('jabones', 3.4, 1.75, 7.8, () => { for (const [x, k] of [[2.95, '#e2543d'], [3.2, '#2f7fb0'], [3.6, '#7fae72'], [3.85, '#e8e6df']]) pon(cilindro(.08, .07, .28, k, liso), x, 1.89, 7.8); });
 
   // ---------- almacén: tablillas al fondo; abajo van las bolsas sin abrir y arriba la ropa doblada ----------
   for (const x of [-2.35, -1.15, .05]) for (const z of [7.47, 7.9]) bloque(.05, 1.78, .05, '#6f787d', x, 0, z, 0, liso); for (const y of [.74, 1.16, 1.58]) bloque(2.46, .035, .5, A.madera, -1.15, y, 7.68, 0, liso); muro(-1.15, 7.68, 1.25, .3, 1.8);
@@ -95,7 +96,7 @@ export function crearTienda(mundo, A) {
   for (const p of PERCHEROS) { if (!estante) for (const l of [-1, 1]) { pon(cilindro(.02, .02, 1.5, '#aab2b6', liso), p.x, .75, p.z + l * 1.15); bloque(.62, .04, .05, '#6f787d', p.x, 0, p.z + l * 1.15, 0, liso); } if (!estante) pon(cilindro(.018, .018, 2.4, '#c3cacd', liso), p.x, 1.5, p.z, Math.PI / 2); barra(p.x, p.z, 2.15, 1.5, 12); muro(p.x, p.z, .3, 1.2, 1.5); }
   pon(cilindro(.018, .018, 5, '#c3cacd', liso), 5.6, 1.85, 0, Math.PI / 2); for (const z of [-2.4, 0, 2.4]) bloque(.4, .03, .03, '#8d959b', 5.8, 1.85, z, 0, liso); barra(5.6, 0, 4.8, 1.85, 24); muro(5.65, 0, .3, 2.5, 1.85);
   bloque(1.5, .05, .8, A.madera, .2, .7, 4.6); for (const [x, z] of [[-.45, 4.3], [.85, 4.3], [-.45, 4.9], [.85, 4.9]]) bloque(.06, .7, .06, A.madera, x, 0, z, 0, liso); movil('dobladas', .2, .75, 4.6, () => { for (let i = 0; i < 4; i++) for (let j = 0; j < 3 + i % 2 + (A.desorden ? 3 : 0); j++) bloque(.3, .055, .36, TELAS[Math.floor(azar() * 12)], -.35 + i * .36, .75 + j * .057, 4.6 + (azar() - .5) * .05, (azar() - .5) * .3, liso); }); muro(.2, 4.6, .75, .4);
-  const tela = crearColgadas(mundo, puestos.length), enBarra = puestos.map(() => null), visten = crearColgadas(mundo, 2), mece = new Map(); puestos.forEach((p, i) => tela.poner(i, { tela: 0 }, p)); tela.malla.computeBoundingSphere(); // la esfera se mide con todo lleno
+  const tela = crearColgadas(mundo, puestos.length), enBarra = puestos.map(() => null), visten = crearColgadas(mundo, 2), mece = new Map(); 
   const colgar = (i, m = 0) => tela.poner(i, enBarra[i], { ...puestos[i], giro: enBarra[i]?.giro ?? 0, mece: m });
   const surtir = (perchas, vitrina) => { perchas.forEach((l, b) => l.forEach((p, i) => { enBarra[tramos[b][0] + i] = p; colgar(tramos[b][0] + i); })); vitrina.forEach((p, i) => visten.poner(i, p, { x: [-4.2, -.4][i], y: 1.68, z: -7.28, tam: 1.12 })); };
   const mecer = { mover(b, f) { const [a, z] = tramos[b]; mece.set(b, f); for (let i = a; i < z; i++) colgar(i, Math.sin(f * 16 - (i - a) * .35) * .32 * (1 - f)); }, huella: b => [mece.get(b) ?? 0] };
@@ -118,8 +119,9 @@ export function crearTienda(mundo, A) {
   const puestosRentados = ponerMesas({ A, bloque, muro, movil, moviles, letrero: (...a) => letrero(mundo, ...a), pintado });
 
   // ---------- maniquíes en la vitrina ----------
-  for (const [x, color, giro, n] of [[-4.2, '#e2a23b', .2, 'vitrina1'], [-.4, '#2f6f8f', -.25, 'vitrina2']]) { bloque(1.5, .25, .8, A.madera, x, 0, -7.4); movil(n, x, .25, -7.4, () => { pon(cilindro(.03, .03, .8, '#8d959b', liso), x, .65, -7.4); pon(torno([[0, 0], [.17, .02], [.15, .2], [.21, .5], [.1, .62], [.06, .66], [.06, .74], [0, .76]], color, { sombra: .1 }).scale(1.05, 1, .72), x, 1, -7.4, 0, giro); }); muro(x, -7.4, .75, .45, 1.5); }
+  for (const [x, color, giro, n] of [[-4.2, '#c96a4a', .2, 'vitrina1'], [-.4, '#2f6f8f', -.25, 'vitrina2']]) { bloque(1.5, .25, .8, A.madera, x, 0, -7.4); movil(n, x, .25, -7.4, () => { pon(cilindro(.03, .03, .8, '#8d959b', liso), x, .65, -7.4); pon(torno([[0, 0], [.17, .02], [.15, .2], [.21, .5], [.1, .62], [.06, .66], [.06, .74], [0, .76]], color, { sombra: .1 }).scale(1.05, 1, .72), x, 1, -7.4, 0, giro); }); muro(x, -7.4, .75, .45, 1.5); }
 
+  const detalles = ponerDetalles({ mundo, letrero, A, H, X, Z, pon, bloque, muro, muros, escena, deFuera });
   const malla = new THREE.Mesh(fundir(piezas), pintado); malla.castShadow = malla.receiveShadow = true; escena.add(malla);
 
   // ---------- luz de adentro ----------
@@ -131,5 +133,5 @@ export function crearTienda(mundo, A) {
 
   const cartel = interior.material; cartel.emissive.set('#ffffff'); cartel.emissiveMap = cartel.map; cartel.needsUpdate = true;
   const objetos = crearObjetos({ mundo, moviles, tela: mecer, focos, brilla, aro: aro.material, letrero: cartel, carteles, ...cuartos, aspas });
-  return { muros, estaciones: OBJETOS, tocar: objetos.tocar, mostrar: objetos.mostrar, cuadro: objetos.cuadro, huella: objetos.huella, surtir, almacen, mesas: puestosRentados, bolsas(piezas) { saco.children.forEach((m, i) => { m.visible = i < Math.ceil(piezas / 3); }); } };
+  return { muros, estaciones: OBJETOS, tocar: objetos.tocar, titila: objetos.titila, mostrar: objetos.mostrar, cuadro(dt) { objetos.cuadro(dt); detalles.cuadro(dt); }, detalles, huella: objetos.huella, surtir, almacen, mesas: puestosRentados, bolsas(piezas) { saco.children.forEach((m, i) => { m.visible = i < Math.ceil(piezas / 3); }); } };
 }
