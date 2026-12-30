@@ -95,3 +95,7 @@ button:disabled{opacity:.55}
 #decide{max-height:calc(100dvh - 24px);overflow:auto}
 @media (max-height:480px) and (orientation:landscape){#decide,#decide.compu{top:auto;bottom:8px;max-height:calc(100dvh - 84px);padding:10px 12px}#decide.compu{transform:none;right:12px;width:min(600px,66vw)}#decide h2{font-size:18px;margin-bottom:6px}#decide button{padding:6px 10px;min-height:44px}#decide button b{font-size:17px}#pagina{margin:4px 0 6px;padding:6px;gap:6px;min-height:0}#pagina li{padding:4px 6px;gap:1px}#pagina i{height:6px}}
 @media (max-height:480px) and (orientation:landscape){body[data-decide] #aviso{top:72px;font-size:18px;padding:6px 14px}}
+/* Salir de la computadora sin contestar: la palanca no está mientras se decide. */
+#decide #d-luego{position:absolute;right:10px;top:8px;min-height:44px;padding:6px 14px;font-size:16px;border-radius:999px;border:2px solid #ffffff60}#d-luego[hidden]{display:none}
+#decide.compu:has(#d-luego:not([hidden])) #d-quien{min-height:36px;padding-right:170px!important}
+@media (max-height:480px) and (orientation:landscape){#decide #d-luego{top:4px;right:8px;min-height:44px}#decide.compu:has(#d-luego:not([hidden])) #d-quien{min-height:40px;margin:0}}
