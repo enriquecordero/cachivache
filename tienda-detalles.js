@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { caja, cilindro, fundir, materialPintado, mover, pintar, torno } from './motor/modelar.js';
 
 const liso = { sombra: 0, variar: .03 }, suave = { sombra: .25, variar: .1 };
+/** La camita de MR: al lado del abanico, al final del mostrador. sale: por dónde entra y sale. */
+export const CAMA = { x: -3.45, z: -2.8, rumbo: 2.2, sale: [-3.3, -3.5] };
 export function ponerDetalles({ mundo, letrero, A, H, X, Z, pon, bloque, muro, muros, escena, deFuera, cajaPuerta }) {
   // ---------- cuadros de paisaje en la pared de la derecha y junto a la caja ----------
   const cuadro = (z, y, w, h, [cielo, lejos, cerca, astro], lado = 1) => { const x = lado * (X - .02), d = -lado; bloque(.05, h + .12, w + .12, A.madera, x, y - .06, z, 0, liso); bloque(.02, h * .55, w, cielo, x + d * .03, y + h * .45, z, 0, liso); bloque(.02, h * .25, w, lejos, x + d * .03, y + h * .22, z, 0, liso); bloque(.02, h * .23, w, cerca, x + d * .03, y, z, 0, liso); pon(cilindro(h * .1, h * .1, .02, astro, liso), x + d * .042, y + h * .74, z + w * .22, 0, 0, Math.PI / 2); };
@@ -16,6 +18,8 @@ export function ponerDetalles({ mundo, letrero, A, H, X, Z, pon, bloque, muro, m
   // ---------- maletas viejas y una mata junto a la vitrina ----------
   for (const [y, w, k, g] of [[0, .82, '#8a4b2f', .06], [.27, .7, '#2f6650', -.1], [.52, .56, '#c9a981', .12]]) { bloque(.46, .25, w, k, 5.6, y, -4.75, g, suave); for (const l of [-1, 1]) bloque(.47, .255, .035, '#4a3424', 5.6 + Math.sin(g) * l * w * .28, y, -4.75 + Math.cos(g) * l * w * .28, g, liso); bloque(.03, .05, .13, '#4a3424', 5.35, y + .1, -4.75, g, liso); } muro(5.6, -4.75, .28, .45);
   pon(torno([[0, 0], [.15, 0], [.22, .34], [.19, .34], [0, .3]], '#b4553a', suave), -5.6, 0, -7.35); for (let i = 0; i < 11; i++) { const a = i * 2.4, r = .1 + i % 3 * .06; pon(pintar(new THREE.SphereGeometry(1, 10, 8).scale(.075, .34 + i % 4 * .05, .02), ['#3f7a45', '#4f8f52', '#2f6650'][i % 3], suave), -5.6 + Math.sin(a) * r, .72 + i % 4 * .07, -7.35 + Math.cos(a) * r, Math.cos(a) * .55, a, -Math.sin(a) * .55); } muro(-5.6, -7.35, .24, .24);
+  // ---------- la camita de MR ----------
+  pon(pintar(new THREE.TorusGeometry(.34, .085, 12, 34).rotateX(Math.PI / 2).scale(1.12, 1, .9), '#7d4a30', suave), CAMA.x, .085, CAMA.z); pon(pintar(new THREE.SphereGeometry(1, 26, 10).scale(.35, .055, .28), '#e3d2b6', suave), CAMA.x, .05, CAMA.z); pon(pintar(new THREE.TorusGeometry(.34, .012, 6, 34).rotateX(Math.PI / 2).scale(1.12, 1, .9), '#e3d2b6', liso), CAMA.x, .17, CAMA.z); muro(CAMA.x, CAMA.z, .4, .32);
   // ---------- alfombra de entrada, moldura y lo que se cayó al piso ----------
   bloque(1.35, .012, .8, '#4a5a52', 3, 0, -7.05, 0, liso); bloque(1.2, .014, .65, '#6d5a45', 3, 0, -7.05, 0, liso);
   for (const l of [-1, 1]) bloque(.07, .1, Z * 2, A.madera, l * (X - .035), H - .12, 0, 0, liso); bloque(X * 2, .1, .07, A.madera, 0, H - .12, Z - .035, 0, liso); bloque(X * 2, .1, .07, A.madera, 0, H - .12, -Z + .035, 0, liso);

@@ -1,11 +1,11 @@
-// modelos.js: trae los vecinos y el perchero hechos en Blender. Si alguno no llega, el juego sigue con las figuras de código.
+// modelos.js: trae los vecinos, Viky, MR y el perchero hechos en Blender. Si alguno no llega, el juego sigue con las figuras de código.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { clamp, damp } from './motor/mate.js';
 
-export const MODELOS = { vecinos: new Map(), perchero: null };
+export const MODELOS = { vecinos: new Map(), familia: new Map(), perchero: null };
 const PASO = 1.02; // metros que avanza un vecino en una vuelta completa de su paso
 /** Los colores del modelo entran como «tone», igual que lo pintado con código: así reciben la misma luz. */
 function preparar(g) { const c = g.attributes.color, n = g.attributes.position.count, t = new Uint8Array(n * 4); for (let i = 0; i < n; i++) t.set([c.getX(i), c.getY(i), c.getZ(i), 1].map((v, k) => Math.round(255 * (k < 3 ? Math.sqrt(clamp(v, 0, 1)) : v))), i * 4); g.setAttribute('tone', new THREE.BufferAttribute(t, 4, true)); g.deleteAttribute('color'); return g; }
@@ -15,7 +15,8 @@ export async function cargarModelos(ids, espera = 15000) {
   const tarde = new Promise((_, no) => { setTimeout(() => no(new Error('tardó demasiado')), espera); }); tarde.catch(() => {});
   try {
     const lee = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), trae = async id => { try { return await Promise.race([lee.loadAsync(`./modelos/${id}.glb`), tarde]); } catch (e) { console.warn(`Sin modelo ${id}: ${e.message}`); return null; } };
-    const [estante, ...gente] = await Promise.all(['perchero', ...ids].map(trae));
+    const [estante, viky, mr, ...gente] = await Promise.all(['perchero', 'viky', 'mr', ...ids].map(trae));
+    for (const [id, m] of [['viky', viky], ['mr', mr]]) if (m) { m.scene.traverse(o => { if (o.isMesh) { o.userData.parte = o.material.name; preparar(o.geometry); o.material.dispose(); } }); MODELOS.familia.set(id, m.scene); }
     if (estante) { estante.scene.updateMatrixWorld(true); estante.scene.traverse(o => { if (!o.isMesh) return; const g = preparar(o.geometry); g.setAttribute('position', suelto(g.attributes.position)); g.setAttribute('normal', suelto(g.attributes.normal)); MODELOS.perchero = g.applyMatrix4(o.matrixWorld); o.material.dispose(); }); }
     gente.forEach((m, i) => { if (!m) return; m.scene.traverse(o => { if (o.isMesh) { preparar(o.geometry); o.material.dispose(); } }); MODELOS.vecinos.set(ids[i], { clips: m.animations, copia: () => clone(m.scene) }); });
   } catch (e) { console.warn(`Sin modelos: ${e.message}`); }

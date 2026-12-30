@@ -5,8 +5,8 @@ export function crearAmbiente(sonido) {
   sonido.capa('calle', { tipo: 'lowpass', q: .3, ritmo: .7 }); sonido.capa('abanico', { q: 1.1, ritmo: .9 }); sonido.capa('agua', { q: .8, ritmo: .6 });
   sonido.zumbido('aire', { onda: 'triangle', voces: [[1, .5], [2.01, .3], [3.02, .12]], brillo: 4 }); sonido.zumbido('motor', { onda: 'sawtooth', voces: [[1, .4], [1.02, .3], [.5, .4]], brillo: 5 });
   let nivel = null, caja = 0, vistos = new Set(), paso = 0, x = 0, z = 0, reloj = 0, colgadas = 0, zumba = 0, segundo = 0, gotea = 0, oscuro = false;
-  return { cuadro(n, lugar, dt, activo) { if (!sonido.listo) return; const cu = n.negocio.cuenta(), quedan = P.dia - n.negocio.t, corre = activo && cu.dia === n.negocio.dia && quedan < P.apuro; // la fila larga y la cuenta encima suben la percusión
-    sonido.peligro(!activo ? 0 : Math.max(corre ? .8 : 0, Math.min(1, Math.max(0, n.negocio.fila.length - 2) / 3))); if (corre && Math.ceil(quedan) !== segundo) { segundo = Math.ceil(quedan); if (segundo <= 10) sonido.nota(segundo <= 3 ? 1175 : 880, { nivel: .05, dura: .07, tipo: 'triangle' }); }
+  return { cuadro(n, lugar, dt, activo) { if (!sonido.listo) return; const cu = n.negocio.cuenta(), quedan = P.dia - n.negocio.t, corre = activo && n.negocio.fase === 'abierta' && cu.dia === n.negocio.dia && quedan < P.apuro; // la fila larga y la cuenta encima suben la percusión
+    sonido.peligro(!activo ? 0 : Math.max(corre ? .8 : 0, Math.min(1, Math.max(0, n.negocio.esperan().length - 2) / 3))); if (corre && Math.ceil(quedan) !== segundo) { segundo = Math.ceil(quedan); if (segundo <= 10) sonido.nota(segundo <= 3 ? 1175 : 880, { nivel: .05, dura: .07, tipo: 'triangle' }); }
     const g = n.negocio, q = n.quien, on = n.prendido, si = activo ? 1 : 0; reloj += dt;
     if (n !== nivel) { if (oscuro && !g.sinLuz) sonido.musica(PARAMETROS.musica); nivel = n; oscuro = g.sinLuz; caja = g.caja; vistos = new Set(n.lista.map(c => c.id)); x = q.x; z = q.z; colgadas = g.colgadas().length; }
     const lava = Math.max(...g.maquinas.map((m, i) => (m.t > 0 && !g.sinLuz ? cerca(lejos(q, i ? 3.95 : 2.85, 7.3), 3) : 0))), carro = lugar.detalles.carro;

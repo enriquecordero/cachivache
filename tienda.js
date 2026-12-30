@@ -12,6 +12,7 @@ import { ponerCuartos } from './tienda-cuartos.js';
 import { caja, cilindro, fundir, materialPintado, mover, pintar, torno, tubo } from './motor/modelar.js';
 
 export const SALON = { x: 6, z: 8, alto: 3.4 }; // mitades del salón y altura del techo, en metros
+export const CUARTO = { x0: -3.2, x1: 1.5, z1: 11.2, alto: 2.7, puerta: [-1.9, -.3] }; // la trastienda, detrás de la pared del fondo: ahí van las bolsas y el almacén
 export const altura = () => 0; // todo el piso está al mismo nivel
 
 function letrero(mundo, texto, ancho, alto, { fondo = null, tinta = '#fff6e0' } = {}) {
@@ -21,7 +22,7 @@ function letrero(mundo, texto, ancho, alto, { fondo = null, tinta = '#fff6e0' } 
 }
 
 export function crearTienda(mundo, A) {
-  const { x: X, z: Z, alto: H } = SALON, azar = random(11), escena = mundo.scene, pintado = materialPintado(mundo, { aspereza: .8 }), muros = [], piezas = [];
+  const { x: X, z: Z, alto: H } = SALON, Q = CUARTO, azar = random(11), escena = mundo.scene, pintado = materialPintado(mundo, { aspereza: .8 }), muros = [], piezas = [];
   const pon = (g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { piezas.push(mover(g, x, y, z, rx, ry, rz)); };
   const bloque = (w, h, d, color, x, y, z, ry = 0, o = { sombra: .2, variar: .06 }) => pon(caja(w, h, d, color, o), x, y + h / 2, z, 0, ry); // y = donde apoya
   const muro = (x, z, ax, az, vista = 0) => muros.push({ x, z, ax, az, vista }); // vista: altura desde la que tapa a la cámara
@@ -45,14 +46,23 @@ export function crearTienda(mundo, A) {
         float roto=smoothstep(.462,.497,orilla+.11*(fbm(vWP.xz*11.)-.5)*(.6+pi)); v=mix(v,uA*.62,roto*.5); // orillas comidas
         if(s>.965){ float k=abs(c.x*(s*4.-2.8)+c.y+.12*(vnoise(vWP.xz*7.)-.5)*2.); v*=1.-.32*(1.-smoothstep(.006,.006+f*1.4,k)); } t=mix(t,v,uDesgaste); }
       diffuseColor.rgb=mix(uA*.8,t,uLosa); }`, rough: 'roughnessFactor+=.3*uLosa*(fbm(vWP.xz*3.)-.4)-.16*uDesgaste*uLosa*pisada(vWP.xz);' });
-  const piso = new THREE.Mesh(new THREE.PlaneGeometry(X * 2, Z * 2).rotateX(-Math.PI / 2), matPiso); piso.receiveShadow = true; escena.add(piso);
+  const piso = new THREE.Mesh(new THREE.PlaneGeometry(X * 2, Z * 2).rotateX(-Math.PI / 2), matPiso); piso.receiveShadow = true; escena.add(piso); const piso2 = new THREE.Mesh(new THREE.PlaneGeometry(Q.x1 - Q.x0, Q.z1 - Z).rotateX(-Math.PI / 2).translate((Q.x0 + Q.x1) / 2, 0, (Z + Q.z1) / 2), matPiso); piso2.receiveShadow = true; escena.add(piso2);
   mundo.capas.agregar('losa', { nombre: 'Losa gastada', donde: 'todo el piso', debeVerse: 'dibujo de losa criolla, más pálido donde se camina', alCambiar: si => { uLosa.value = si ? 1 : 0; } });
   mundo.capas.agregar('desgaste', { nombre: 'Desgaste de la losa', donde: 'pasillos y entrada', debeVerse: 'caminos más pálidos y brillosos, orillas comidas y alguna losa partida', costo: 'bajo', alCambiar: si => { uDesgaste.value = si ? 1 : 0; } });
 
   // ---------- paredes, techo, vitrina y puerta ----------
   const pared = (w, d, x, z) => { bloque(w, 1.1, d, A.zocalo, x, 0, z, 0, liso); bloque(w, H - 1.1, d, A.pared, x, 1.1, z, 0, liso); bloque(w + .04, .07, d + .04, A.madera, x, 1.08, z, 0, liso); };
-  pared(.8, Z * 2 + 1.6, -X - .4, 0); pared(.8, Z * 2 + 1.6, X + .4, 0); pared(X * 2 + 1.6, .8, 0, Z + .4); // gruesas hacia afuera: así no se cuela el sol por las esquinas
-  muro(-X - .1, 0, .1, Z + .2); muro(X + .1, 0, .1, Z + .2); muro(0, Z + .1, X, .1); muro(0, -Z - .1, X, .1);
+  pared(.8, Z * 2 + 1.6, -X - .4, 0); pared(.8, Z * 2 + 1.6, X + .4, 0); // gruesas hacia afuera: así no se cuela el sol por las esquinas
+  muro(-X - .1, 0, .1, Z + .2); muro(X + .1, 0, .1, Z + .2); muro(0, -Z - .1, X, .1);
+  { // pared del fondo con su hueco, y la trastienda detrás
+    const [a, b] = Q.puerta, tramo = (x0, x1, d) => pared(x1 - x0, d, (x0 + x1) / 2, Z + d / 2), solido = (x0, x1, z0, z1) => muro((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, H), m = (Q.x0 + Q.x1) / 2, w = Q.x1 - Q.x0, l = Q.z1 - Z;
+    tramo(-X - .8, Q.x0, .8); tramo(Q.x0, a, .16); tramo(b, Q.x1, .16); tramo(Q.x1, X + .8, .8); bloque(b - a, H - 2.1, .16, A.pared, (a + b) / 2, 2.1, Z + .08, 0, liso);
+    for (const x of [a, b]) bloque(.1, 2.1, .22, A.madera, x, 0, Z + .08, 0, liso); bloque(b - a + .2, .1, .22, A.madera, (a + b) / 2, 2.05, Z + .08, 0, liso);
+    for (const x of [Q.x0 - .2, Q.x1 + .2]) { bloque(.4, 1.1, l + .4, A.zocalo, x, 0, Z + l / 2 + .2, 0, liso); bloque(.4, H - 1.1, l + .4, A.pared, x, 1.1, Z + l / 2 + .2, 0, liso); } bloque(w, 1.1, .4, A.zocalo, m, 0, Q.z1 + .2, 0, liso); bloque(w, H - 1.1, .4, A.pared, m, 1.1, Q.z1 + .2, 0, liso); bloque(w + .8, .7, l + .4, A.techo, m, Q.alto, Z + .16 + l / 2 + .2, 0, liso);
+    solido(-X - .2, a, Z, Z + .16); solido(b, X + .2, Z, Z + .16); solido(-X - .2, Q.x0, Z, Q.z1 + .2); solido(Q.x1, X + .2, Z, Q.z1 + .2); solido(Q.x0, Q.x1, Q.z1, Q.z1 + .2);
+    const r = letrero(mundo, 'Trastienda', .78, .22, { fondo: A.zocalo }); r.position.set(.22, 1.86, Z - .02); r.rotation.y = Math.PI; escena.add(r);
+    for (const [x, y, z, s, k] of [[1.15, 0, 9.1, .5, '#b98550'], [1.18, .5, 9.12, .38, '#c98d4e'], [1.2, 0, 9.65, .42, '#a9774a']]) { bloque(s, s, s, k, x, y, z, y ? .3 : .08); bloque(s + .01, .012, .07, '#e8d9b4', x, y + s, z, y ? .3 : .08, liso); } muro(1.17, 9.35, .28, .5); // cajas viejas
+  }
   bloque(X * 2 + 1.6, .6, Z * 2 + 1.6, A.techo, 0, H - .02, 0, 0, liso);
   const f = -Z - .1; bloque(X * 2, H - 2.75, .2, A.pared, 0, 2.75, f, 0, liso); bloque(.7, 2.75, .2, A.zocalo, -5.65, 0, f, 0, liso); bloque(6.7, .5, .2, A.zocalo, -1.95, 0, f, 0, liso); bloque(.7, 2.75, .2, A.zocalo, 1.75, 0, f, 0, liso); bloque(2.1, 2.75, .2, A.zocalo, 4.95, 0, f, 0, liso);
   for (const x of [-5.25, -3.05, -.85, 1.35]) bloque(.07, 2.25, .1, A.madera, x, .5, f, 0, liso); // marcos de la vitrina
@@ -62,7 +72,7 @@ export function crearTienda(mundo, A) {
   bloque(.1, .16, .03, '#f2f4f2', 1.75, 1.2, f + .115, 0, liso); bloque(.03, .06, .03, '#c4cbca', 1.75, 1.25, f + .135, 0, liso); // interruptor
   const cristal = new THREE.Mesh(fundir([mover(caja(6.6, 2.25, .02, '#ffffff'), -1.95, 1.62, f), mover(caja(1.6, 1.95, .02, '#ffffff'), 3, 1.12, f)]), mundo.material(new THREE.MeshStandardMaterial({ color: '#cfe6e6', transparent: true, opacity: .1, roughness: .05, depthWrite: false }))); escena.add(cristal);
   const nombre = letrero(mundo, 'Cachivache', 2.02, .5, { tinta: '#fff3d0' }); nombre.position.set(-1.95, 2.25, f - .03); nombre.rotation.y = Math.PI; escena.add(nombre);
-  const interior = letrero(mundo, 'Cachivache', 3.2, .7, { fondo: A.zocalo }); interior.position.set(0, 2.45, Z - .06); interior.rotation.y = Math.PI; escena.add(interior); bloque(3.36, .84, .04, A.madera, 0, 2.03, Z - .02, 0, liso);
+  const interior = letrero(mundo, 'Cachivache', 3.2, .7, { fondo: A.zocalo }); interior.position.set(0, 2.62, Z - .06); interior.rotation.y = Math.PI; escena.add(interior); bloque(3.36, .84, .04, A.madera, 0, 2.2, Z - .02, 0, liso);
 
   // ---------- la calle, para que haya algo detrás del cristal ----------
   const uFuera = { value: A.fuera }, deFuera = mundo.material(new THREE.MeshStandardMaterial({ roughness: 1 }), { shaded: true, uniforms: { uFuera }, pars: 'uniform float uFuera;', light: 'outgoingLight=diffuseColor.rgb*uFuera;' }), calle = [];
@@ -82,21 +92,20 @@ export function crearTienda(mundo, A) {
 
   // ---------- 2. bolsas de donación y la caja cerrada de la puerta ----------
   const bolsa = (x, z, t, color, y = 0) => { pon(torno([[0, 0], [.3 * t, .02], [.4 * t, .2 * t], [.36 * t, .42 * t], [.16 * t, .6 * t], [.05 * t, .66 * t], [.13 * t, .8 * t], [0, .76 * t]], color, { lados: 11, variar: .2, sombra: .35 }), x, y, z, azar() * .16 - .08, azar() * 6, azar() * .16 - .08); };
-  const saco = new THREE.Group(); saco.position.set(-2.5, 0, 3); escena.add(saco); bloque(1.75, .05, 1.5, A.madera, -2.5, 0, 3, 0, liso); // tarima: se queda aunque se acaben las bolsas
+  const saco = new THREE.Group(); saco.position.set(-2.25, 0, 10.2); escena.add(saco); bloque(1.75, .05, 1.5, A.madera, -2.25, 0, 10.2, 0, liso); // tarima: se queda aunque se acaben las bolsas
   [[-2.9, 2.7, 1.15, '#23272c'], [-2.15, 3.2, 1, '#e7e5dd'], [-3.05, 3.5, 1, '#33507c'], [-2, 2.55, .85, '#23272c'], [-2.6, 3.05, 1, '#e7e5dd', .5], [-1.8, 2.9, .8, '#33507c']].forEach((b, i) => { movil(`saco${i}`, -2.5, 0, 3, () => bolsa(...b)); const m = moviles[`saco${i}`]; m.position.set(0, .05, 0); saco.add(m); delete moviles[`saco${i}`]; }); moviles.bolsas = saco;
-  muro(-2.5, 3, .8, .7);
+  muro(-2.25, 10.2, .8, .7);
   movil('caja', 4.6, 0, -7.15, () => { bloque(.7, .5, .55, '#b98550', 4.6, 0, -7.15, .25); bloque(.72, .015, .1, '#e8d9b4', 4.6, .5, -7.15, .25, liso); }); muro(4.6, -7.15, .42, .38);
 
   // ---------- 3. lavadora y secadora ----------
   for (const [x, k, n] of [[2.85, '#eef0ee', 'lavadora'], [3.95, '#dfe3e1', 'secadora']]) movil(n, x, 0, 7.35, () => { bloque(.95, 1.05, .85, k, x, 0, 7.35); bloque(.95, .16, .1, '#8f9aa0', x, 1.05, 7.72, 0, liso); pon(cilindro(.3, .3, .05, '#9aa4a9', { ...liso, lados: 28 }), x, .52, 6.91, Math.PI / 2); pon(cilindro(.22, .22, .06, '#24323c', { ...liso, lados: 28 }), x, .52, 6.9, Math.PI / 2); bloque(.5, .06, .02, '#4a5a66', x - .12, .92, 6.92, 0, liso); }); muro(3.4, 7.35, 1.05, .45);
   bloque(1.5, .05, .3, A.madera, 3.4, 1.7, 7.83, 0, liso); movil('jabones', 3.4, 1.75, 7.8, () => { for (const [x, k] of [[2.95, '#e2543d'], [3.2, '#2f7fb0'], [3.6, '#7fae72'], [3.85, '#e8e6df']]) pon(cilindro(.08, .07, .28, k, liso), x, 1.89, 7.8); });
 
-  // ---------- almacén: tablillas al fondo; abajo van las bolsas sin abrir y arriba la ropa doblada ----------
-  for (const x of [-2.35, -1.15, .05]) for (const z of [7.47, 7.9]) bloque(.05, 1.78, .05, '#6f787d', x, 0, z, 0, liso); for (const y of [.74, 1.16, 1.58]) bloque(2.46, .035, .5, A.madera, -1.15, y, 7.68, 0, liso); muro(-1.15, 7.68, 1.25, .3, 1.8);
-  const guardadas = [-2.03, -1.45, -.85, -.27].map((x, i) => { const g = torno([[0, 0], [.24, .02], [.29, .16], [.26, .34], [.11, .46], [.04, .5], [.1, .6], [0, .57]], ['#23272c', '#e7e5dd', '#33507c', '#23272c'][i], { lados: 11, variar: .2, sombra: .35 }), m = new THREE.Mesh(g, pintado); m.position.set(x, .01, 7.62); m.rotation.y = i * 1.3; m.castShadow = true; m.visible = false; escena.add(m); return m; });
-  const doblada = new THREE.InstancedMesh(caja(.3, .07, .34, '#ffffff', { sombra: .2, variar: .06 }), pintado, 24), md = new THREE.Matrix4(), kd = new THREE.Color(); doblada.castShadow = true; for (let i = 0; i < 24; i++) { doblada.setMatrixAt(i, md.makeTranslation(-2.07 + (i % 6) * .365, [.815, 1.235][Math.floor(i / 6) % 2] + (i >= 12 ? .075 : 0), 7.66)); doblada.setColorAt(i, kd.set('#fff')); } doblada.computeBoundingSphere(); doblada.count = 0; escena.add(doblada);
-  const almacen = a => { guardadas.forEach((m, i) => { m.visible = i < a.cerradas.length; }); doblada.count = Math.min(24, a.ropa.length); a.ropa.slice(0, 24).forEach((p, i) => doblada.setColorAt(i, kd.set(TELAS[p.tela]))); doblada.instanceColor.needsUpdate = true; };
-  const rotuloA = letrero(mundo, 'Almacén', .95, .24, { fondo: A.zocalo }); rotuloA.position.set(-1.15, 1.76, 7.4); rotuloA.rotation.y = Math.PI; escena.add(rotuloA); rotuloA.material.color.setScalar(.45); moviles.almacen = rotuloA;
+  // ---------- almacén: tablillas al fondo de la trastienda, con la ropa doblada ----------
+  for (const x of [-1.05, .15, 1.35]) for (const z of [10.67, 11.1]) bloque(.05, 1.78, .05, '#6f787d', x, 0, z, 0, liso); for (const y of [.3, .74, 1.16, 1.58]) bloque(2.46, .035, .5, A.madera, .15, y, 10.88, 0, liso); muro(.15, 10.88, 1.25, .3, 1.8);
+  const doblada = new THREE.InstancedMesh(caja(.3, .07, .34, '#ffffff', { sombra: .2, variar: .06 }), pintado, 24), md = new THREE.Matrix4(), kd = new THREE.Color(); doblada.castShadow = true; for (let i = 0; i < 24; i++) { doblada.setMatrixAt(i, md.makeTranslation(-.77 + (i % 6) * .365, [.815, 1.235][Math.floor(i / 6) % 2] + (i >= 12 ? .075 : 0), 10.86)); doblada.setColorAt(i, kd.set('#fff')); } doblada.computeBoundingSphere(); doblada.count = 0; escena.add(doblada);
+  const almacen = a => { doblada.count = Math.min(24, a.ropa.length); a.ropa.slice(0, 24).forEach((p, i) => doblada.setColorAt(i, kd.set(TELAS[p.tela]))); doblada.instanceColor.needsUpdate = true; };
+  const rotuloA = letrero(mundo, 'Almacén', .95, .24, { fondo: A.zocalo }); rotuloA.position.set(.15, 1.86, 10.62); rotuloA.rotation.y = Math.PI; escena.add(rotuloA); moviles.almacen = rotuloA;
 
   // ---------- 4. percheros ----------
   const puestos = [], tramos = [], barra = (x, z, largo, y, n) => { tramos.push([puestos.length, puestos.length + n]); for (let i = 0; i < n; i++) puestos.push({ x, y: y - .06, z: z - largo / 2 + (i + .5) * largo / n }); };
@@ -141,6 +150,7 @@ export function crearTienda(mundo, A) {
   const aro = new THREE.Mesh(new THREE.TorusGeometry(.2, .022, 10, 36), mundo.material(new THREE.MeshStandardMaterial({ color: '#333', emissive: '#fff4e2', emissiveIntensity: 3 }))); aro.position.set(-2.05, 1.42, 6.05); aro.rotation.y = .75; escena.add(aro);
 
   const cartel = interior.material; cartel.emissive.set('#ffffff'); cartel.emissiveMap = cartel.map; cartel.needsUpdate = true;
-  const objetos = crearObjetos({ mundo, moviles, tela: mecer, focos, brilla, aro: aro.material, letrero: cartel, carteles, ...cuartos, aspas });
+  const bombillo = new THREE.PointLight(A.tubo.color, A.tubo.luz * .42, 5.5, 1.5); bombillo.position.set(-.6, 2.35, 9.9); const vidrio = new THREE.Mesh(new THREE.SphereGeometry(.09, 14, 10).translate(-.6, 2.5, 9.9), brilla); escena.add(bombillo, vidrio); // el bombillo de la trastienda
+  const objetos = crearObjetos({ mundo, moviles, tela: mecer, focos: [...focos, bombillo], brilla, aro: aro.material, letrero: cartel, carteles, ...cuartos, aspas });
   return { muros, estaciones: OBJETOS, tocar: objetos.tocar, titila: objetos.titila, mostrar: objetos.mostrar, cuadro(dt, sinLuz = false) { objetos.cuadro(dt); fina.cuadro(dt, sinLuz); detalles.cuadro(dt); }, detalles, huella: objetos.huella, surtir, almacen, mesas: puestosRentados, bolsas(piezas) { saco.children.forEach((m, i) => { m.visible = i < Math.ceil(piezas / 2); }); } };
 }

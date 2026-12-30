@@ -2,7 +2,7 @@
 // acerca y sube para mirar a Viky por encima.
 import * as THREE from 'three';
 import { angle, damp } from './motor/mate.js';
-import { SALON } from './tienda.js';
+import { CUARTO, SALON } from './tienda.js';
 
 const CABEZA = 1.25; // punto de Viky que nunca debe quedar tapado
 /** Qué parte del camino de a hacia b está libre de cajas { x, z, ax, az, vista: altura }. 1 = todo. */
@@ -16,7 +16,11 @@ export function libre(a, b, cajas, margen = .12) {
 export function crearCamaraTienda(mundo, muros) {
   const c = mundo.camera, L = { x: SALON.x - .45, z: SALON.z - .2, y: SALON.alto - .25 }; let giro = 0, cabe = 1, lado = 0, x = 0, z = 0;
   c.near = .08; const entre = (v, m) => Math.max(-m, Math.min(m, v));
-  const espacio = (giro, { distancia, alto, hombro }, y = alto) => { const s = Math.sin(giro), k = Math.cos(giro), hx = x - k * hombro, hz = z + s * hombro, dx = -s * distancia, dz = -k * distancia; let t = 1; if (dx) t = Math.min(t, ((dx > 0 ? L.x : -L.x) - entre(hx, L.x)) / dx); if (dz) t = Math.min(t, ((dz > 0 ? L.z : -L.z) - entre(hz, L.z)) / dz); return Math.min(t, libre([x, CABEZA, z], [hx + dx, y, hz + dz], muros)); };
+  /** Hasta dónde llega la cámara hacia el fondo: a la trastienda solo se asoma por la puerta. */
+  const [P0, P1] = CUARTO.puerta, fondo = cx => (z > SALON.z || (cx > P0 + .15 && cx < P1 - .15) ? CUARTO.z1 - .2 : L.z), entreZ = (v, cx) => Math.max(-L.z, Math.min(fondo(cx), v)), cabeZ = (hx, hz, dz) => ((dz > 0 ? fondo(hx) : -L.z) - entreZ(hz, hx)) / dz;
+  /** El dintel y el techo bajito de la trastienda. */
+  const techo = q => (q < 7.2 ? L.y : q < 7.75 ? L.y + (1.95 - L.y) * (q - 7.2) / .55 : q < 8.35 ? 1.95 : Math.min(CUARTO.alto - .25, 1.95 + (q - 8.35)));
+  const espacio = (giro, { distancia, alto, hombro }, y = alto) => { const s = Math.sin(giro), k = Math.cos(giro), hx = x - k * hombro, hz = z + s * hombro, dx = -s * distancia, dz = -k * distancia; let t = 1; if (dx) t = Math.min(t, ((dx > 0 ? L.x : -L.x) - entre(hx, L.x)) / dx); if (dz) t = Math.min(t, cabeZ(hx, hz, dz)); return Math.min(t, libre([x, CABEZA, z], [hx + dx, y, hz + dz], muros)); };
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), A = new THREE.Vector3(), B = new THREE.Vector3();
   return {
     /** Se acerca a mirar algo de frente, como la pantalla de la computadora. peso: 0 sigue a Viky, 1 mira de frente. */
@@ -27,8 +31,8 @@ export function crearCamaraTienda(mundo, muros) {
     seguir(p, rumbo, { distancia, alto, hombro, mira, bajaCelular = 0, adelante, apertura, inclina = 0 }, dt) {
       if (c.aspect < 1) { distancia *= 1.45; hombro *= .6; mira -= bajaCelular; } // en el celular parado, más atrás para ver la tienda
       giro += angle(rumbo - giro) * (1 - Math.exp(-14 * dt)); x = damp(x, p.x, 18, dt); z = damp(z, p.z, 18, dt); const s = Math.sin(giro), k = Math.cos(giro), y = Math.min(L.y, alto + inclina);
-      const hx = x - k * hombro, hz = z + s * hombro, dx = -s * distancia, dz = -k * distancia; let t = 1; if (dx) t = Math.min(t, ((dx > 0 ? L.x : -L.x) - entre(hx, L.x)) / dx); if (dz) t = Math.min(t, ((dz > 0 ? L.z : -L.z) - entre(hz, L.z)) / dz);
-      t = Math.max(.14, Math.min(t, libre([x, CABEZA, z], [hx + dx, y, hz + dz], muros))); cabe = Math.min(t, damp(cabe, t, 2.6, dt)); const f = cabe, cerca = 1 - f, sube = Math.min(L.y, y + cerca * cerca * .75), donde = l => [entre(x - k * l + dx * f, L.x), sube, entre(z + s * l + dz * f, L.z)];
+      const hx = x - k * hombro, hz = z + s * hombro, dx = -s * distancia, dz = -k * distancia; let t = 1; if (dx) t = Math.min(t, ((dx > 0 ? L.x : -L.x) - entre(hx, L.x)) / dx); if (dz) t = Math.min(t, cabeZ(hx, hz, dz));
+      t = Math.max(.14, Math.min(t, libre([x, CABEZA, z], [hx + dx, y, hz + dz], muros))); cabe = Math.min(t, damp(cabe, t, 2.6, dt)); const f = cabe, cerca = 1 - f, sube = Math.min(L.y, y + cerca * cerca * .75), donde = l => { const cx = entre(x - k * l + dx * f, L.x), cz = entreZ(z + s * l + dz * f, cx); return [cx, Math.min(sube, techo(cz)), cz]; };
       // Cuando no cabe, el hombro se recoge pero no del todo, para que el pelo no tape el frente; si ahí algo tapa a Viky, va al centro.
       const quiere = hombro * (.45 + .55 * f), pide = libre([x, CABEZA, z], donde(quiere), muros) < 1 ? hombro * f : quiere; lado = Math.min(pide, damp(lado, pide, 3, dt));
       c.position.set(...donde(lado)); c.up.set(0, 1, 0); c.lookAt(x - k * lado + s * adelante * f, mira - inclina * .6, z + s * lado + k * adelante * f);

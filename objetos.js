@@ -6,17 +6,17 @@ import { SITIOS } from './puestos.js';
 
 export const PERCHEROS = [{ x: 1.7, z: -1.9 }, { x: 3.7, z: -1.9 }, { x: 1.7, z: 1.9 }, { x: 3.7, z: 1.9 }];
 /** Cómo está cada cosa al empezar la partida. */
-export const INICIO = { abanico: true, luces: true, aire: true, aro: true, letrero: true, bano: true, abierto: true, cortina1: false, cortina2: true };
+export const INICIO = { abanico: true, luces: true, aire: true, aro: true, letrero: true, bano: true, abierto: false, cortina1: false, cortina2: true };
 const ropa = { id: 'percheros', nombre: 'Perchero', accion: 'Acomodar ropa', hecho: 'Ropa acomodada', gesto: 'ropa', dura: 1.4 };
 export const OBJETOS = [
   // trabajo
   { id: 'mostrador', nombre: 'Caja registradora', accion: 'Abrir la caja', hecho: 'La caja está lista', x: -3.4, z: -1.3, ax: .49, az: 1, pieza: 'gaveta', gesto: 'gaveta', dura: 1.2 },
   { id: 'paquete', nombre: 'Paquete', accion: 'Revisar el paquete', hecho: 'Listo para enviar', x: -3.4, z: .4, ax: .49, az: .7, pieza: 'paquete', gesto: 'salta' },
-  { id: 'bolsas', nombre: 'Bolsas de donación', accion: 'Revisar una bolsa', hecho: 'Hay ropa por evaluar', x: -2.5, z: 3, ax: .8, az: .7, pieza: 'bolsas', gesto: 'aplasta' },
+  { id: 'bolsas', nombre: 'Bolsas de donación', accion: 'Revisar una bolsa', hecho: 'Hay ropa por evaluar', x: -2.25, z: 10.2, ax: .8, az: .7, pieza: 'bolsas', gesto: 'aplasta' },
   { id: 'lavadora', nombre: 'Lavadora', accion: 'Echar una tanda', hecho: 'La lavadora arranca', maquina: 0, x: 2.75, z: 7.35, ax: .35, az: .45, pieza: 'lavadora', gesto: 'vibra', dura: 3 },
   { id: 'lavadora', nombre: 'Lavadora', accion: 'Echar una tanda', hecho: 'La lavadora arranca', maquina: 1, x: 4.05, z: 7.35, ax: .35, az: .45, pieza: 'secadora', gesto: 'vibra', dura: 3 },
   { id: 'jabones', nombre: 'Jabones', accion: 'Mirar los jabones', hecho: 'Todavía queda jabón', x: 3.4, z: 7.35, ax: .28, az: .46, pieza: 'jabones', gesto: 'salta' },
-  { id: 'almacen', nombre: 'Almacén', accion: 'Mirar el almacén', hecho: 'Todo guardado', x: -1.15, z: 7.68, ax: 1.2, az: .32, pieza: 'almacen', gesto: 'salta' },
+  { id: 'almacen', nombre: 'Almacén', accion: 'Mirar el almacén', hecho: 'Todo guardado', x: .15, z: 10.88, ax: 1.2, az: .32, pieza: 'almacen', gesto: 'salta' },
   ...PERCHEROS.map((p, i) => ({ ...ropa, ...p, ax: .3, az: 1.2, barra: i })), { ...ropa, x: 5.65, z: 0, ax: .3, az: 2.5, barra: 4 },
   { id: 'mesa', nombre: 'Mesa de ropa', accion: 'Doblar la ropa', hecho: 'Ropa doblada', x: .2, z: 4.6, ax: .75, az: .4, pieza: 'dobladas', gesto: 'aplasta' },
   { id: 'fotos', nombre: 'Maniquí de fotos', accion: 'Sacar una foto', hecho: 'Foto lista para la página', x: -3.4, z: 7.15, ax: 1, az: .75, pieza: 'maniqui', gesto: 'foto', dura: 1.4 },
@@ -32,7 +32,7 @@ export const OBJETOS = [
   { id: 'vitrina', nombre: 'Maniquí de vitrina', accion: 'Girar el maniquí', hecho: 'Se ve mejor desde la calle', lugar: 1, x: -.4, z: -7.4, ax: .75, az: .45, pieza: 'vitrina2', gesto: 'gira', dura: 1.2 },
   { id: 'abanico', nombre: 'Abanico', accion: ['Apagar el abanico', 'Prender el abanico'], hecho: ['Abanico prendido', 'Abanico apagado'], x: -2.5, z: -2.95, ax: .2, az: .2, cambia: 'abanico' },
   { id: 'aire', nombre: 'Aire acondicionado', accion: ['Apagar el aire', 'Prender el aire'], hecho: ['El aire está enfriando', 'Aire apagado'], x: -5.84, z: -3.3, ax: .15, az: .6, cambia: 'aire' },
-  { id: 'corcho', nombre: 'Corcho de vales', accion: 'Revisar los vales', hecho: 'Vales al día', x: -5.84, z: -.6, ax: .15, az: .9, pieza: 'vales', gesto: 'tiembla' },
+  { id: 'corcho', nombre: 'Corcho de vales', accion: 'Ver qué buscan', hecho: 'Vales al día', x: -5.84, z: -.6, ax: .15, az: .9, pieza: 'vales', gesto: 'tiembla' },
   { id: 'reloj', nombre: 'Reloj', accion: 'Darle cuerda', hecho: 'Son las nueve', x: -5.84, z: 1, ax: .15, az: .4, pieza: 'minutero', gesto: 'cuerda', dura: 1.2 },
   { id: 'bano', nombre: 'Baño', accion: ['Cerrar la puerta', 'Abrir la puerta'], hecho: ['Baño abierto', 'Baño cerrado'], x: -4.3, z: 3.3, ax: .12, az: .5, cambia: 'bano' },
   { id: 'probadores', nombre: 'Probador', accion: ['Cerrar la cortina', 'Abrir la cortina'], hecho: ['Probador abierto', 'Probador cerrado'], x: 5.35, z: 4.08, ax: .68, az: .6, cambia: 'cortina1' },

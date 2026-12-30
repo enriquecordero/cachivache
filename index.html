@@ -18,13 +18,15 @@
   <p>La tienda es tuya. Llega al sábado con las cuentas pagadas y más dinero que hoy.</p>
   <button class="principal" data-ir="jugando">Jugar</button>
   <p class="pista controles">Camina con WASD o las flechas. Usa las cosas con E. Arrastra el ratón para mirar.</p>
+  <label><input type="checkbox" data-ajuste="tranquilo"> Ritmo tranquilo: más tiempo para todo</label>
   <p id="mejor" hidden></p>
-  <div class="fila-botones"><button data-ir="ajustes">Ajustes</button><button data-ir="creditos">Créditos</button></div>
+  <div class="fila-botones"><button data-ir="ayuda">Qué puedo hacer</button><button data-ir="ajustes">Ajustes</button><button data-ir="creditos">Créditos</button></div>
 </section>
 
 <section data-pantalla="jugando" class="marcador" hidden>
   <div class="datos"><p id="dia"></p><p id="caja"></p><p id="cuenta"></p><p id="fila" role="status" hidden><i aria-hidden="true">↑</i><span></span></p></div>
-  <p id="consejo" hidden></p>
+  <p id="consejo" hidden><i aria-hidden="true">↑</i><span></span><b></b></p>
+  <button id="saltar" hidden>Saltar</button>
   <p id="manos" hidden></p>
   <p id="cerca" hidden></p>
   <p class="globo" hidden></p><p class="globo" hidden></p><p class="globo" hidden></p>
@@ -36,8 +38,9 @@
   <h2 id="t-pausa">En pausa</h2>
   <p class="pista controles"></p>
   <button class="principal" data-ir="jugando">Seguir</button>
+  <div class="fila-botones"><button data-ir="ayuda">Qué puedo hacer</button>
   <button id="reiniciar">Empezar de nuevo</button>
-  <button data-ir="ajustes">Ajustes</button>
+  <button data-ir="ajustes">Ajustes</button></div>
 </section>
 
 <section data-pantalla="fin" class="pantalla centro" role="dialog" aria-labelledby="t-fin" hidden>
@@ -52,8 +55,30 @@
   <label>Música <input type="range" min="0" max="1" step=".05" data-ajuste="musica"></label>
   <label>Ambiente <input type="range" min="0" max="1" step=".05" data-ajuste="ambiente"></label>
   <label>Efectos <input type="range" min="0" max="1" step=".05" data-ajuste="efectos"></label>
+  <label><input type="checkbox" data-ajuste="tranquilo"> Ritmo tranquilo</label>
+  <label><input type="checkbox" data-ajuste="lecciones"> Lecciones al empezar</label>
   <label><input type="checkbox" data-ajuste="menosMovimiento"> Menos movimiento</label>
   <button class="principal volver">Listo</button>
+</section>
+
+<section data-pantalla="ayuda" class="pantalla centro ancha" role="dialog" aria-labelledby="t-ay" hidden>
+  <h2 id="t-ay">Qué puedo hacer</h2>
+  <button class="principal volver">Listo</button>
+  <dl>
+    <dt>Trastienda</dt><dd>Saca ropa de las bolsas. En la tablilla guardas lo que no cabe.</dd>
+    <dt>Lavadoras</dt><dd>Quitan las manchas. La ropa manchada se vende menos y la devuelven.</dd>
+    <dt>Percheros</dt><dd>Cuelga ropa para venderla. También puedes tomar la ★ o una manchada.</dd>
+    <dt>Vitrina</dt><dd>Viste los maniquíes y entra más gente.</dd>
+    <dt>Clientes</dt><dd>Habla con quien mira. Si llevas en la mano lo que busca, paga mejor.</dd>
+    <dt>Caja</dt><dd>Cobra, compra ropa y atiende quejas. Contrata a Yari para que cobre por ti.</dd>
+    <dt>Maniquí de fotos</dt><dd>Retrata una pieza limpia para venderla en línea.</dd>
+    <dt>Computadora</dt><dd>Publica las fotos y contesta mensajes. Luego envía el pedido en el mostrador.</dd>
+    <dt>Corcho</dt><dd>Dice qué ropa buscan hoy ★ y qué buscarán mañana.</dd>
+    <dt>Puerta</dt><dd>Abre la tienda y termina el día. Viernes y sábado, también la rebaja.</dd>
+    <dt>Aire y baño</dt><dd>Si se dañan, arréglalos tú o llama a alguien.</dd>
+    <dt>MR</dt><dd>El perro de Viky no ve: duerme, pasea y choca. Acarícialo cuando pase.</dd>
+    <dt>Mesas</dt><dd>Un comerciante te pide espacio en la caja y te paga por usarlo.</dd>
+  </dl>
 </section>
 
 <section data-pantalla="creditos" class="pantalla centro" role="dialog" aria-labelledby="t-cr" hidden>

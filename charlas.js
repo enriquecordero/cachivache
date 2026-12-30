@@ -11,6 +11,7 @@ export const VECINOS = [
   { id: 'ivan', nombre: 'Iván', voz: 175, piel: '#dca57c', pelo: '#54351f', peinado: 'corto', ropa: '#31405c', pantalon: '#6a5a44', alto: 1.06 },
   { id: 'ada', nombre: 'Ada', voz: 285, piel: '#7a4d34', pelo: '#241a17', peinado: 'mono', ropa: '#b5651d', pantalon: '#22262e', lentes: true },
 ];
+export const YARI = { id: 'yari', nombre: 'Yari', voz: 315, piel: '#c68a60', pelo: '#2a1a16', peinado: 'mono', ropa: '#2f7d78', pantalon: '#31405c' }; // la asistente
 export const BUSCA = { Blusa: 'una blusa para salir', Camisa: 'una camisa para el trabajo', Polo: 'un polo para mi hijo', Camiseta: 'una camiseta fresca', Abrigo: 'un abrigo para viajar', Chaqueta: 'una chaqueta con estilo' };
 export const FRASES = {
   entra: ['¡Buenas!', 'Buenos días, ¿se puede?', '¡Saludos! Vengo a mirar', '¿Qué hay de nuevo?'], vende: ['¡Buenas! Traigo algo para vender', 'Mira lo que te traje', '¿Compras ropa?'], dona: ['Te dejo esto. Era de mi casa', 'Limpié el clóset. Aquí va'], queja: ['¡Esto salió manchado!', 'Mira cómo estaba esto'],

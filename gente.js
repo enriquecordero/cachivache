@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clamp, damp } from './motor/mate.js';
 import { cilindro, fundir, materialPintado, mover, pintar, torno } from './motor/modelar.js';
-import { VECINOS } from './charlas.js';
+import { VECINOS, YARI } from './charlas.js';
 import { crearColgadas } from './ropa.js';
 import { vecinoModelo } from './modelos.js';
 
@@ -25,8 +25,8 @@ function retrato(mundo, v, mat) { const g = new THREE.Group(), geos = [], pon = 
 
 const ALTOS = { nereida: .97, lola: .97, ivan: 1.04, randy: 1.03, tito: 1.02 }; // unos más altos que otros
 export function crearGente(mundo) {
-  const mat = materialPintado(mundo, { aspereza: .82 }), luz = c => mundo.material(new THREE.MeshStandardMaterial({ color: '#111', emissive: c, emissiveIntensity: .9 })), verde = luz('#4fb286'), rojo = luz('#d8503f'), fondo = luz('#1b2426'), plano = new THREE.PlaneGeometry(1, 1), ropa = crearColgadas(mundo, VECINOS.length); let reloj = 0;
-  const quien = VECINOS.map(v => { const q = vecinoModelo(mundo, v.id, ALTOS[v.id] ?? 1, mat) ?? retrato(mundo, v, mat), b = new THREE.Group(), lleno = new THREE.Mesh(plano, verde), base = new THREE.Mesh(plano, fondo); base.scale.set(.56, .1, 1); lleno.position.z = .01; b.position.y = q.tope; b.add(base, lleno); q.g.add(b); return { ...q, b, lleno }; });
+  const mat = materialPintado(mundo, { aspereza: .82 }), luz = c => mundo.material(new THREE.MeshStandardMaterial({ color: '#111', emissive: c, emissiveIntensity: .9 })), verde = luz('#4fb286'), rojo = luz('#d8503f'), fondo = luz('#1b2426'), plano = new THREE.PlaneGeometry(1, 1), ropa = crearColgadas(mundo, VECINOS.length + 1); let reloj = 0;
+  const quien = [...VECINOS, YARI].map(v => { const q = vecinoModelo(mundo, v.id, ALTOS[v.id] ?? 1, mat) ?? retrato(mundo, v, mat), b = new THREE.Group(), lleno = new THREE.Mesh(plano, verde), base = new THREE.Mesh(plano, fondo); base.scale.set(.56, .1, 1); lleno.position.z = .01; b.position.y = q.tope; b.add(base, lleno); q.g.add(b); return { ...q, b, lleno }; });
   // Quien se cruza entre la cámara y Viky no se dibuja: así nunca la tapan.
   return { cuadro(lista, dt, camara, viky) { reloj += dt; const vx = viky.x - camara.position.x, vz = viky.z - camara.position.z, largo = Math.hypot(vx, vz) || 1;
       quien.forEach((q, i) => { const c = lista.find(c => c.quien === i), ex = c ? c.x - camara.position.x : 0, ez = c ? c.z - camara.position.z : 0, va = (ex * vx + ez * vz) / largo, lado = Math.abs(ex * vz - ez * vx) / largo; q.g.visible = !!c && !(va > -.4 && va < largo - .1 && lado < .5); if (!q.g.visible) { ropa.poner(i, null); return; }
