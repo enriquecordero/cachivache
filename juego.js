@@ -6,6 +6,7 @@ import { angle } from './motor/mate.js';
 import { crearEntrada } from './motor/entrada.js';
 import { crearSonido } from './motor/sonido.js';
 import { crearAmbiente } from './ambiente.js';
+import { repasar } from './lista.js';
 import { crearAviso, crearPantallas } from './motor/pantallas.js';
 import { crearGuardado } from './motor/guardado.js';
 import { crearCamaraTienda } from './camara-tienda.js';
@@ -42,7 +43,7 @@ const pantallas = crearPantallas({ alCambiar(a, antes) {
   entrada.activa = a === 'jugando'; entrada.soltarTodo(); sonido.silencio(a === 'pausa');
   if (a === 'jugando') { sonido.iniciar(); if (antes === 'titulo' || antes === 'fin') { sonido.musica(P.musica); empezar(antes === 'fin' ? semilla + 1 : semilla, ajustes.lecciones); } lienzo.focus({ preventScroll: true }); }
   if (a === 'fin') sonido.pararMusica();
-  if (a === 'titulo') recordar(); if (a === 'pausa') $('reiniciar').textContent = OTRA;
+  if (a === 'titulo') recordar(); if (a === 'pausa') repasar(nivel); if (a === 'pausa') $('reiniciar').textContent = OTRA;
 } });
 $('pausar').onclick = () => pantallas.ir('pausa'); $('otra').onclick = () => pantallas.ir('jugando'); let pregunte = 0; $('reiniciar').onclick = e => { if (e.currentTarget.textContent === OTRA) { e.currentTarget.textContent = 'Sí, perder esta semana'; pregunte = e.timeStamp; return; } if (e.timeStamp - pregunte < 700) return; /* un doble clic no cuenta como respuesta */ empezar(semilla, ajustes.lecciones); pantallas.ir('jugando'); }; for (const b of document.querySelectorAll('.volver')) b.onclick = () => pantallas.volver();
 const menus = crearMenus(pantallas, { atras: { ayuda: pantallas.volver, ajustes: pantallas.volver, creditos: pantallas.volver }, alTocar: () => sonido.nota(560, { nivel: .05, dura: .2 }) });

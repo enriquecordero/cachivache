@@ -27,6 +27,6 @@ export function ponerPortal(n, N, semilla) {
   /** Corre las ventas en línea: mensajes con ofertas, pedidos y publicaciones que nadie mira. */
   n.pasoEnLinea = h => { n.pasoRedes(h); for (let i = n.linea.length - 1; i >= 0; i--) { const l = n.linea[i]; if (n.decide?.foco === l || (l.t -= h * (l.oferta ? 1 : n.vuela())) > 0) continue;
       if (l.oferta) { l.oferta = 0; l.t = 10 + z() * 20; l.terco = true; n.avisa('Se cansó de esperar tu mensaje', 'mal'); continue; }
-      if (z() < (l.nivel === 2 && l.p.valor >= N.buena ? .22 : PRECIOS[l.nivel][3]) + (l.p.valor < N.barata ? N.ignorada : 0)) { n.linea.splice(i, 1); n.borradores.push({ p: l.p, regreso: true }); n.avisa(`Nadie escribió por: ${l.p.nombre}`, 'mal'); }
-      else if (!l.terco && z() < N.regateaLinea) { l.oferta = Math.max(2, Math.round(l.precio * (.65 + z() * .2))); l.t = 32; n.avisa('Mensaje nuevo en la computadora', 'listo'); } else { vendida(l, l.precio); n.avisa('Pedido nuevo. Envíalo desde el mostrador', 'listo'); } } };
+      if (z() < (l.nivel === 2 && l.p.valor >= N.buena ? .22 : PRECIOS[l.nivel][3]) + (l.p.valor < N.barata ? N.ignorada : 0)) { n.linea.splice(i, 1); n.borradores.push({ p: l.p, regreso: true }); n.avisa(`Nadie escribió por: ${l.p.nombre}`, 'mal', true); }
+      else if (!l.terco && z() < N.regateaLinea) { l.oferta = Math.max(2, Math.round(l.precio * (.65 + z() * .2))); l.t = N.oferta; n.avisa('Mensaje nuevo en la computadora', 'listo', true); } else { vendida(l, l.precio); n.avisa('Pedido nuevo. Envíalo desde el mostrador', 'listo', true); } } };
 }
