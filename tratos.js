@@ -1,9 +1,8 @@
-// tratos.js: las conversaciones que piden decidir. En la caja, en el salón y en la computadora.
+// tratos.js: las conversaciones que piden decidir. En la caja y en el salón; los de la computadora están en portal.js.
 import { clamp } from './motor/mate.js';
 import { BUSCA } from './charlas.js';
 import { dinero, precio } from './precio.js';
 
-export const PRECIOS = [['Barato', 1.1, .6, .08], ['Precio justo', 1.35, 1, .2], ['Caro', 1.7, 1.6, .8]]; // nombre, por cuánto se multiplica, cuánto tarda, cuántas veces nadie escribe
 export function ponerTratos(n, N) {
   const z = n.z, fama = v => { n.fama = clamp(n.fama + v, .4, 1.4); }, guarda = p => { if (n.manos.length < N.manos) n.manos.push(p); else n.bolsa.push(p); }, abre = d => { n.decide = { i: 0, ...d }; return ''; };
   n.abre = abre; n.elegir = i => { const d = n.decide, o = d?.opciones[i]; if (!o) return ''; if (o.no) return o.no; n.decide = null; if (d.cliente) d.cliente.quieto = false; return o.hacer() ?? ''; };
@@ -38,18 +37,4 @@ export function ponerTratos(n, N) {
       : otra ? { t: 'Ofrecerle lo que llevas', d: `${otra.nombre} · quizás no le guste`, hacer: () => { if (z() < .35) { n.manos.splice(n.manos.indexOf(otra), 1); c.di('acepta'); c.lleva(otra); return 'La convenciste'; } c.di('rechaza'); return 'No le gustó'; } }
       : { t: 'Decirle que no hay', d: 'Sigue mirando', hacer: () => { sigue(); return 'Agradece que se lo digas'; } };
     return abre({ tipo: 'charla', cliente: c, hay: !!hay, enMano: !!hay?.mano, valor: 0, titulo: `«Busco ${BUSCA[c.quiere.tipo]}, hasta ${dinero(c.quiere.tope)}»`, opciones: [primera, { t: 'Hacerle un descuento', d: '20% menos. Se anima a comprar', hacer: () => { c.rebaja = .8; c.animo += .35; c.di('acepta'); return 'Paga 20% menos'; } }, { t: 'Dejar que mire', d: 'Decide por su cuenta', hacer: () => { sigue(); return ''; } }] }); };
-
-  // ---------- en la computadora ----------
-  n.pendientes = () => n.linea.filter(l => l.oferta).length + n.borradores.length; n.cupo = () => n.borradores.length + n.linea.length + n.pedidos.length;
-  const publica = (l, k, precioFijo) => { const [, , tarda] = PRECIOS[k]; n.linea.push({ p: l.p, nivel: k, precio: precioFijo ?? Math.round(l.p.valor * PRECIOS[k][1]), t: tarda * (N.esperaLinea[0] + z() * (N.esperaLinea[1] - N.esperaLinea[0])) }); }, sigue = dice => { if (n.pendientes()) n.compu(); return dice; };
-  n.compu = () => { const m = n.linea.find(l => l.oferta), b = n.borradores[0], cierra = { t: 'Cerrar', d: 'Volver a la tienda', hacer: () => '' };
-    if (m) { const mitad = Math.round((m.precio + m.oferta) / 2), vende = v => { n.linea.splice(n.linea.indexOf(m), 1); n.pedidos.push({ p: m.p, precio: v }); return sigue(`Vendida en ${dinero(v)}. Falta enviarla`); }, espera = () => { m.oferta = 0; m.t = 12 + z() * 25; m.terco = true; return sigue('La persona no contestó más'); };
-      return abre({ tipo: 'oferta', compu: true, foco: m, valor: m.precio, titulo: `Mensaje: «¿Me la dejas en ${dinero(m.oferta)}?» ${m.p.nombre}, pides ${dinero(m.precio)}`, opciones: [{ t: `Aceptar ${dinero(m.oferta)}`, d: 'Vendida ya', hacer: () => vende(m.oferta) }, { t: `Contestar ${dinero(mitad)}`, d: 'Quizás acepte', hacer: () => z() < .6 ? vende(mitad) : espera() }, { t: 'Decir que no', d: 'Esperas a otra persona', hacer: espera }] }); }
-    if (b) return abre({ tipo: 'publica', compu: true, foco: b, valor: b.p.valor, titulo: `${b.regreso ? 'Nadie escribió por' : '¿A cuánto publicas'} ${b.p.nombre.toLowerCase()}${b.regreso ? '. ¿Qué precio le pones ahora?' : '?'} Vale ${dinero(b.p.valor)}`, opciones: PRECIOS.map(([t, por], k) => ({ t: `${t} · ${dinero(b.p.valor * por)}`, d: ['Se vende rápido', 'Tarda lo normal', b.p.valor >= N.buena ? 'Tarda, pero una pieza buena lo aguanta' : 'Tarda, y quizás nadie escriba'][k], hacer: () => { n.borradores.shift(); publica(b, k); return sigue('Publicada'); } })) });
-    return abre({ tipo: 'compu', compu: true, valor: 0, titulo: n.linea.length ? 'Todo publicado. Toca esperar mensajes' : n.pedidos.length ? 'Hay pedidos por enviar en el mostrador' : 'La página está vacía. Retrata una pieza en el maniquí', opciones: [cierra] }); };
-  /** Corre las ventas en línea: mensajes con ofertas, pedidos y publicaciones que nadie mira. */
-  n.pasoEnLinea = h => { for (let i = n.linea.length - 1; i >= 0; i--) { const l = n.linea[i]; if (n.decide?.foco === l || (l.t -= h) > 0) continue;
-      if (l.oferta) { l.oferta = 0; l.t = 10 + z() * 20; l.terco = true; n.avisa('Se cansó de esperar tu mensaje', 'mal'); continue; }
-      if (z() < (l.nivel === 2 && l.p.valor >= N.buena ? .22 : PRECIOS[l.nivel][3]) + (l.p.valor < N.barata ? N.ignorada : 0)) { n.linea.splice(i, 1); n.borradores.push({ p: l.p, regreso: true }); n.avisa(`Nadie escribió por: ${l.p.nombre}`, 'mal'); }
-      else if (!l.terco && z() < N.regateaLinea) { l.oferta = Math.max(2, Math.round(l.precio * (.65 + z() * .2))); l.t = 32; n.avisa('Mensaje nuevo en la computadora', 'listo'); } else { n.linea.splice(i, 1); n.pedidos.push({ p: l.p, precio: l.precio }); n.avisa('Pedido nuevo. Envíalo desde el mostrador', 'listo'); } } };
 }
