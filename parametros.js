@@ -5,6 +5,7 @@ export const PARAMETROS = {
   camara: { distancia: 2.35, alto: 1.92, hombro: .6, mira: 1.02, bajaCelular: .47, adelante: 2.6, apertura: 60 }, // bajaCelular: con el teléfono parado mira más abajo, para no llenar la pantalla de techo; distancia: más baja, más cerca de Viky; hombro: metros hacia la derecha
   mirada: { raton: .0045, sube: .004, espera: 1.4 }, // cuánto gira por píxel arrastrado; segundos antes de volver sola detrás de Viky
   uso: .55,              // segundos que tarda en usar una estación: más alto, más pesado
+  leer: .4,              // segundos en que una decisión recién abierta no acepta respuesta: más alto, menos errores por apurarse
   alcance: 1.15,         // metros desde la orilla de una estación para poder usarla
   negocio: { dia: 75, caja: 120, renta: 235, agua: 60, luzFija: 25, liquida: .25, // segundos por día; dinero al empezar; cuentas; al liquidar se cobra esta parte
     gasto: { luces: .05, aire: .12, abanico: .02, letrero: .02, aro: .02, lavado: 1.5 }, // dólares por segundo prendido y por lavada: más alto, más duele dejarlo puesto

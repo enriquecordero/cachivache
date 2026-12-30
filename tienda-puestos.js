@@ -15,7 +15,7 @@ const PONE = {
 export function ponerMesas({ A, bloque, muro, movil, moviles, letrero, pintado }) {
   const geos = Object.fromEntries(Object.entries(PONE).map(([k, f]) => [k, fundir(f())])), mesas = SITIOS.map(({ x, z }, i) => {
     bloque(1.3, .04, .62, '#d9d5c8', x, .72, z, 0, liso); for (const a of [-.58, .58]) for (const b of [-.25, .25]) bloque(.035, .72, .035, '#6f787d', x + a, 0, z + b, 0, liso); muro(x, z, .65, .32);
-    movil(`puesto${i}`, x, .76, z, () => bloque(.5, .015, .16, A.madera, x, .76, z, 0, liso)); const base = moviles[`puesto${i}`], cartel = letrero('Se renta', .56, .22, { fondo: A.zocalo }); cartel.position.set(0, .125, 0); base.add(cartel);
+    movil(`puesto${i}`, x, .76, z, () => bloque(.5, .015, .16, A.madera, x, .76, z, 0, liso)); const base = moviles[`puesto${i}`], cartel = letrero('Se renta', .56, .22, { fondo: A.zocalo }); cartel.position.set(0, .125, 0); cartel.material.side = 0; const detras = cartel.clone(); detras.rotation.y += Math.PI; base.add(cartel, detras); /* se lee por los dos lados */
     const cosas = Object.fromEntries(Object.entries(geos).map(([k, g]) => { const m = new THREE.Mesh(g, pintado); m.castShadow = m.receiveShadow = true; m.visible = false; base.add(m); return [k, m]; })); return { cartel, cosas }; });
   return lista => mesas.forEach((m, i) => { m.cartel.visible = lista[i] === null; for (const k in m.cosas) m.cosas[k].visible = lista[i] === k; });
 }

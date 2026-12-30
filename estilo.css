@@ -90,3 +90,8 @@ body:not([data-otra]) .botones-tactil button:first-child{display:none}
 .calma *,.calma *::after{animation:none!important;transition:none!important}
 /* Teléfono parado y decidiendo: el aviso sube para no montarse en el panel. */
 @media (max-width:760px) and (orientation:portrait){body[data-decide] #aviso{top:112px!important;font-size:18px}}
+button:disabled{opacity:.55}
+/* La decisión nunca es más alta que la pantalla; con el teléfono acostado se aprieta y deja libre la fila de arriba. */
+#decide{max-height:calc(100dvh - 24px);overflow:auto}
+@media (max-height:480px) and (orientation:landscape){#decide,#decide.compu{top:auto;bottom:8px;max-height:calc(100dvh - 84px);padding:10px 12px}#decide.compu{transform:none;right:12px;width:min(600px,66vw)}#decide h2{font-size:18px;margin-bottom:6px}#decide button{padding:6px 10px;min-height:44px}#decide button b{font-size:17px}#pagina{margin:4px 0 6px;padding:6px;gap:6px;min-height:0}#pagina li{padding:4px 6px;gap:1px}#pagina i{height:6px}}
+@media (max-height:480px) and (orientation:landscape){body[data-decide] #aviso{top:72px;font-size:18px;padding:6px 14px}}
