@@ -3,12 +3,12 @@ import { dinero } from './precio.js';
 
 // gusta: parte de la gente que se para en su mesa. gasto: lo que deja cada compra. nota: qué trae de bueno y de malo.
 export const GIROS = {
-  pastelillos: { vende: 'pastelillos', fija: 8, gasto: 15, gusta: .6, gente: .92, engrasa: .25, nota: 'Llama gente, pero engrasa la ropa.' },
+  velas: { vende: 'velas', fija: 8, gasto: 17, gusta: .5, gente: .94, nota: 'El olor llama algo de gente.' },
   plantas: { vende: 'plantas', fija: 7, gasto: 27, gusta: .3, calma: .85, nota: 'La fila espera con más calma.' },
   prendas: { vende: 'prendas', fija: 10, gasto: 38, gusta: .3, compite: .2, nota: 'Quien compra ahí gasta menos en ropa.' },
   libros: { vende: 'libros usados', fija: 5, gasto: 14, gusta: .4, nota: 'Vende poco, pero no estorba.' },
 };
-export const SITIOS = [{ x: -4.4, z: -5.4 }, { x: -1.6, z: -5.4 }]; // dónde va cada mesa; quien vende se para detrás
+export const SITIOS = [{ x: -4.4, z: -5.4 }, { x: -1.6, z: -5.4 }, { x: 8.1, z: -3.3, lado: -1 }]; // dónde va cada mesa; quien vende se para detrás. lado -1: de espaldas al fondo, la última está en el salón nuevo
 
 export function ponerPuestos(n, N) {
   const z = n.z, por = v => `${Math.round(v * 100)}%`; n.puestos = SITIOS.map(() => null); n.deMesas = 0; let espera = N.puesto.primero;
@@ -18,7 +18,7 @@ export function ponerPuestos(n, N) {
   n.pideEspacio = () => { if (espera > 0 || !n.puestos.includes(null) || N.dia - n.t < N.dia * .4) return null; espera = N.puesto.cada[0]; const l = Object.keys(GIROS).filter(g => !n.puestos.some(q => q?.giro === g)); return l[Math.floor(z() * l.length)]; };
   n.pasoPuestos = h => { espera -= h; };
   /** Suma lo que cada mesa cambia en la tienda: `gente` y `calma` se multiplican. */
-  n.efecto = k => n.puestos.reduce((s, q) => s * (q?.c.enPuesto && GIROS[q.giro][k] || 1), 1);
+  n.efecto = k => n.puestos.reduce((s, q) => s * (q?.c.enPuesto && GIROS[q.giro][k] || 1), n.dulces.efecto(k));
   n.pedirEspacio = c => { const g = GIROS[c.giro], fija = Math.round(g.fija * N.puesto.fijo * (.85 + z() * .4)), acepta = modo => { const i = n.puestos.indexOf(null); n.puestos[i] = { c, giro: c.giro, modo, fija, parte: N.puesto.parte, ventas: 0, ayer: null, hablado: false, entero: false }; c.di('puesto'); c.alPuesto(SITIOS[i]); };
     if (!n.puestos.includes(null)) { c.di('notrato'); c.listo(null); return 'Ya no queda espacio'; }
     return n.abre({ tipo: 'puesto', cliente: c, valor: fija, titulo: `«¿Me rentas un espacio? Vendo ${g.vende} y te doy ${dinero(fija)} al día» ${g.nota}`, opciones: [
@@ -33,8 +33,7 @@ export function ponerPuestos(n, N) {
       { t: 'Dejarlo igual', d: 'Sigue vendiendo', hacer: () => { q.c.di('gracias'); return ''; } }] }); };
   function cobrar(q) { if (q.modo !== 'parte') return 0; const v = Math.round(q.ventas * q.parte); entra(v); return v; }
   /** Alguien de la tienda se paró en su mesa y compró. */
-  n.venderPuesto = (i, c) => { const q = n.puestos[i]; if (!q?.c.enPuesto) return; const g = GIROS[q.giro]; q.ventas += g.gasto * (.7 + z() * .6); c.animo -= g.compite ?? 0;
-    if (z() < (g.engrasa ?? 0)) { const l = n.colgadas().filter(s => !s.p.manchada); if (l.length) { l[Math.floor(z() * l.length)].p.manchada = true; n.cambios++; n.avisa('Una pieza quedó con grasa', 'mal'); } } };
+  n.venderPuesto = (i, c) => { const q = n.puestos[i]; if (!q?.c.enPuesto) return; const g = GIROS[q.giro]; q.ventas += g.gasto * (.7 + z() * .6); c.animo -= g.compite ?? 0; };
   /** Al cerrar: pagan los de porcentaje, y se va quien paga fijo y no vendió ni para eso en un día entero. */
   n.cerrarPuestos = () => { let v = 0, se = ''; n.puestos.forEach((q, i) => { if (!q) return; v += cobrar(q); if (q.modo === 'fija' && q.entero && q.ventas < q.fija * 1.5) { se = q.c.nombre; fuera(i, null); } }); return { v, se }; };
   n.abrirPuestos = () => { let v = 0; for (const q of n.puestos) if (q) { q.ayer = q.ventas; q.ventas = 0; q.hablado = false; q.entero = true; if (q.modo === 'fija') { entra(q.fija); v += q.fija; } } return v; };

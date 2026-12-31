@@ -20,6 +20,7 @@ export const DESPUES = [
   { id: 'redes', t: 'Anuncia la tienda: en la computadora, pestaña Redes', meta: 'compu', toca: n => n.fase === 'antes' && n.dia > 0 && n.perdidos < 3 /* si se le va la gente, no le conviene más */ && !n.pendientes() && !n.manos.length && !n.publico(0) && !n.publico(1), listo: n => n.publico(0) || n.publico(1) },
   { id: 'paquete', t: 'Vendiste en línea. Envía el pedido desde el mostrador', meta: 'paquete', toca: n => n.pedidos.length > 0, listo: n => !n.pedidos.length },
   { id: 'estrella', t: 'La ★ es lo que buscan hoy. Llévala en la mano y ofrécesela a la gente', meta: 'cliente', toca: n => n.fase === 'abierta' && n.manos.some(p => n.buscada(p) && !p.manchada), listo: n => n.deManos.length > 0 },
+  { id: 'horno', t: 'Tus dulces se venden solos. Escoge qué horneas esta noche', meta: 'horno', toca: n => n.fase === 'cerrada' && !n.fila.length && n.dia < 5 && n.dulces.hoy > 0, listo: n => n.dulces.visto },
   { id: 'cierre', t: 'Ya nadie entra. Recoge con calma y termina el día en la puerta', meta: 'puerta', toca: n => n.fase === 'cerrada' && !n.fila.length, listo: n => n.fase !== 'cerrada' },
 ];
 export function crearLeccion(n, N, r, activa) {

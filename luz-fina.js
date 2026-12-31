@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { caja, fundir, materialPintado, mover } from './motor/modelar.js';
 
-const CRISTALES = [[-5.21, -3.09, .5, 2.75], [-3.01, -.89, .5, 2.75], [-.81, 1.31, .5, 2.75], [2.2, 3.8, .15, 2.09]], FRENTE = -7.95; // x desde, x hasta, y desde, y hasta de cada vidrio
+const CRISTALES = [[-5.21, -3.09, .5, 2.75], [-3.01, -.89, .5, 2.75], [-.81, 1.31, .5, 2.75], [2.2, 3.8, .15, 2.09], [7.04, 9.16, .5, 2.75]], FRENTE = -7.95; // x desde, x hasta, y desde, y hasta de cada vidrio
 const uHaces = { value: 1 }, uCalor = { value: 0 }, n = v => v.toFixed(3);
 /** ¿Este punto del aire recibe sol? El mismo cálculo que los haces: se lleva al plano del cristal. */
 export const enHaz = (x, y, z, sol) => { const d = z - FRENTE, a = x - sol[0] / sol[2] * d, b = y - sol[1] / sol[2] * d; return CRISTALES.some(([x0, x1, y0, y1]) => a > x0 && a < x1 && b > y0 && b < y1); };

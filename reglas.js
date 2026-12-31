@@ -3,6 +3,7 @@ import { random } from './motor/mate.js';
 import { ponerTratos } from './tratos.js';
 import { ponerPortal } from './portal.js';
 import { ponerPuestos } from './puestos.js';
+import { ponerReposteria } from './reposteria.js';
 import { ponerAverias } from './averias.js';
 import { ponerDemanda } from './demanda.js';
 import { ponerCuento } from './cuento.js';
@@ -36,7 +37,7 @@ export function crearNegocio(semilla, N) {
     n.caja -= c.monto; n.avisa(`Pagaste ${c.nombre}: ${dinero(c.monto)}`, 'paga'); return true; }
   n.cerrarDia = () => { n.soltarTrato(); n.cerrarRedes(); const cierre = n.cerrarPuestos(), fiado = n.cerrarAverias(); if (!pagar()) return;
     if (n.dia === 5) { const queda = n.caja - n.vales, gana = queda > N.caja; n.resultado = gana ? 'gana' : 'pierde'; n.motivo = gana ? `Pagaste todo y quedaron ${dinero(queda)}. Empezaste con ${dinero(N.caja)}.` : `Pagaste las cuentas, pero quedaron ${dinero(queda)}${n.vales ? ', sin contar los vales que debes' : ''}. Empezaste con ${dinero(N.caja)}.`; return; }
-    n.dia++; n.t = 0; n.fase = 'antes'; n.resto = N.preparar; n.ayuda = null; n.donar(N.donacion + (n.dia >= 4 ? N.finDonan : 0)); const mesas = cierre.v + n.abrirPuestos(); n.avisa(`${n.dia === 4 ? `Viernes de cobro. Buscan ★ ${n.dicen()}` : n.dia === 5 ? `Sábado: al cerrar pagas la renta. Buscan ★ ${n.dicen()}` : `${DIAS[n.dia]}. Hoy buscan ★ ${n.dicen()}`}${n.dia >= 4 && n.vales > 5 ? `. Vienen a usar ${dinero(n.vales)} en vales` : ''}${mesas ? `. Las mesas pagaron ${dinero(mesas)}` : ''}${cierre.se ? `. ${cierre.se} vendió poco y se fue` : ''}${fiado.urge ? `. El arreglo de emergencia costó ${dinero(fiado.urge)}` : ''}${fiado.v ? `. Te pagaron ${dinero(fiado.v)} fiados` : ''}${fiado.no ? `. No te pagaron ${dinero(fiado.no)}` : ''}`, 'dia'); };
+    n.dia++; n.t = 0; n.fase = 'antes'; n.resto = N.preparar; n.ayuda = null; n.donar(N.donacion + (n.dia >= 4 ? N.finDonan : 0)); const mesas = cierre.v + n.abrirPuestos(), dulces = n.abrirDulces(); n.avisa(`${n.dia === 4 ? `Viernes de cobro. Buscan ★ ${n.dicen()}` : n.dia === 5 ? `Sábado: al cerrar pagas la renta. Buscan ★ ${n.dicen()}` : `${DIAS[n.dia]}. Hoy buscan ★ ${n.dicen()}`}${n.dia >= 4 && n.vales > 5 ? `. Vienen a usar ${dinero(n.vales)} en vales` : ''}${mesas ? `. Las mesas pagaron ${dinero(mesas)}` : ''}${dulces ? `. Tus dulces dejaron ${dinero(dulces)}` : ''}${cierre.se ? `. ${cierre.se} vendió poco y se fue` : ''}${fiado.urge ? `. El arreglo de emergencia costó ${dinero(fiado.urge)}` : ''}${fiado.v ? `. Te pagaron ${dinero(fiado.v)} fiados` : ''}${fiado.no ? `. No te pagaron ${dinero(fiado.no)}` : ''}`, 'dia'); };
   /** El día tiene tres partes: antes de abrir, abierta y ya cerrada. El reloj de la venta solo corre con la tienda abierta. */
   function turno(h, on) {
     if (n.fase === 'antes') { if (!on.abierto && !n.espera && (n.resto -= h) <= 0) { on.abierto = true; n.cambiosLuz++; n.avisa('Son las nueve. La tienda abre', 'dia'); } if (on.abierto) n.fase = 'abierta'; return; }
@@ -48,5 +49,5 @@ export function crearNegocio(semilla, N) {
     n.pasoEnLinea(h); if (n.fase === 'abierta') n.pasoPuestos(h); n.pasoAverias(h, on);
     if (n.fase === 'abierta' && n.aviso !== n.dia && N.dia - n.t < N.apuro) { n.aviso = n.dia; const c = n.cuenta(), falta = c.monto - n.caja; if (c.dia === n.dia) n.avisa(falta > 0 ? `Ya casi cierras. Te faltan ${dinero(falta)} para ${c.nombre}` : `Ya casi cierras. Tienes para ${c.nombre}`, falta > 0 ? 'mal' : 'paga'); } };
 
-  ponerDemanda(n, semilla); ponerTratos(n, N); ponerPortal(n, N, semilla); ponerPuestos(n, N); ponerAverias(n, N); ponerCuento(n, N); ponerAyudante(n, N); n.avisa(`Hoy buscan ★ ${n.dicen()}`, 'dia'); return n;
+  ponerDemanda(n, semilla); ponerTratos(n, N); ponerPortal(n, N, semilla); ponerPuestos(n, N); ponerReposteria(n, N, semilla); ponerAverias(n, N); ponerCuento(n, N); ponerAyudante(n, N); n.avisa(`Hoy buscan ★ ${n.dicen()}`, 'dia'); return n;
 }
