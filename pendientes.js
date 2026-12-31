@@ -14,6 +14,9 @@ export function crearPendientes(n, N, { on, habla }) {
     if (!debe) envia();
     pon(c, 'habla', `Hablar con ${c?.nombre}`, 'cliente'); pon(lista >= 0, 'lavadora', 'Sacar la ropa limpia', `lavadora${lista}`);
     pon(n.cuento.mision === 'abrir-caja' && (n.dia > 0 || n.vendidas > 1), 'caja', 'Abrir la caja de la puerta', 'caja');
+    pon(n.cuento.busca, 'espejo', 'Mirar detrás del espejo', 'espejo'); pon(n.cuento.decide, 'zapatos', 'Decidir qué hacer con los zapatos', 'caja');
+    for (const k of [0, 1]) { const c = n.enCuarto(`probadores${k}`); pon(c && !c.atendido, `probador${k}`, `Ver cómo le queda a ${c?.nombre}`, `probadores${k}`); }
+    pon(n.bano.sucio() && n.averia?.tipo !== 'bano', 'limpiar', 'Limpiar el baño', 'bano');
     return l.sort((a, b) => b.urge - a.urge); /* sort no cambia el orden entre iguales */ }; }
 /** Los avisos esperan turno: uno a la vez, el tiempo que toma leerlo. Lo que contesta a lo que Viky acaba de hacer pasa primero. */
 export function crearAvisos(avisar, N) {

@@ -10,8 +10,8 @@ export const HISTORIA = {
     nereida: { nombre: 'Doña Nereida', desea: 'volver a bailar con los zapatos que pagó' },
   },
   eventos: {
-    'caja-abierta': { que: 'Abre la caja de la puerta: zapatos de baile y un recibo.', lugar: 'tienda', cambia: { caja: 'abierta' }, texto: 'Zapatos de baile, talla 7. El recibo dice: «Pagado. Mira detrás del espejo»' },
-    'espejo-visto': { que: 'Mira detrás del espejo bajito de la zapatería.', lugar: 'tienda', requiere: ['caja-abierta'], texto: 'Hay una nota vieja: «Doña Nereida, talla 7. Le debo un par»' },
+    'caja-abierta': { que: 'Abre la caja de la puerta: zapatos de baile y un recibo.', lugar: 'tienda', cambia: { caja: 'abierta' }, texto: 'Hay unos zapatos de baile y una nota: «Mira detrás del espejo»' },
+    'espejo-visto': { que: 'Mira detrás del espejo bajito de la zapatería.', lugar: 'tienda', requiere: ['caja-abierta'], texto: 'Otra nota: «Los zapatos son de Doña Nereida. Ya los pagó»' },
     'zapatos-entregados': { que: 'Le da los zapatos a Doña Nereida en persona.', lugar: 'tienda', requiere: ['buscar-duena'], sin: ['zapatos-vendidos'], da: ['decidido'], cambia: { caja: 'flor' }, texto: 'Doña Nereida va a hablar bien de tu tienda' },
     'zapatos-vendidos': { que: 'Vende los zapatos y se queda con el dinero.', lugar: 'tienda', requiere: ['buscar-duena'], sin: ['zapatos-entregados'], da: ['decidido'], cambia: { caja: 'vacia' }, texto: 'Vendidos. En la caja solo queda el recibo' },
   },
@@ -26,8 +26,8 @@ export const HISTORIA = {
   ],
   misiones: [
     { id: 'abrir-caja', titulo: 'La caja de la puerta', objetivo: 'Abre la caja que dejaron en la puerta', termina: ['caja-abierta'] },
-    { id: 'buscar-duena', titulo: 'Un par ya pagado', objetivo: 'Averigua de quién son los zapatos', requiere: ['abrir-caja'], termina: ['son-de-nereida'] },
-    { id: 'decidir', titulo: 'La última deuda', objetivo: 'Dale los zapatos a Doña Nereida, o véndelos', requiere: ['buscar-duena'], termina: ['decidido'] },
+    { id: 'buscar-duena', titulo: 'Un par ya pagado', objetivo: 'Mira detrás del espejo, al lado de los probadores', requiere: ['abrir-caja'], termina: ['son-de-nereida'] },
+    { id: 'decidir', titulo: 'La última deuda', objetivo: 'Los zapatos: guárdalos para Doña Nereida o véndelos', requiere: ['buscar-duena'], termina: ['decidido'] },
   ],
   dialogos: [
     { id: 'nando-saluda', quien: 'nando', variantes: ['Buenas. Conozco bien este piso', 'Ese espejo lo puse yo', 'Qué bueno que hay luz aquí otra vez'] },

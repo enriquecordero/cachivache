@@ -18,7 +18,7 @@
   <p>La tienda es tuya. Llega al sábado con las cuentas pagadas y más dinero que hoy.</p>
   <button class="principal" data-ir="jugando">Jugar</button>
   <p class="pista controles">Camina con WASD o las flechas. Usa las cosas con E. Arrastra el ratón para mirar.</p>
-  <label><input type="checkbox" data-ajuste="tranquilo"> Ritmo tranquilo: más tiempo para todo</label>
+  <label><input type="checkbox" data-ajuste="rapido"> Ritmo rápido: solo si ya conoces la tienda</label>
   <p id="mejor" hidden></p>
   <div class="fila-botones"><button data-ir="ayuda">Qué puedo hacer</button><button data-ir="ajustes">Ajustes</button><button data-ir="creditos">Créditos</button></div>
 </section>
@@ -48,6 +48,7 @@
 <section data-pantalla="fin" class="pantalla centro" role="dialog" aria-labelledby="t-fin" hidden>
   <h2 id="t-fin"></h2>
   <p id="resumen"></p>
+  <div id="proxima" hidden><h3>Para la próxima</h3><ul></ul></div>
   <button class="principal" id="otra">Jugar otra vez</button>
   <button data-ir="titulo">Salir al inicio</button>
 </section>
@@ -57,7 +58,7 @@
   <label>Música <input type="range" min="0" max="1" step=".05" data-ajuste="musica"></label>
   <label>Ambiente <input type="range" min="0" max="1" step=".05" data-ajuste="ambiente"></label>
   <label>Efectos <input type="range" min="0" max="1" step=".05" data-ajuste="efectos"></label>
-  <label><input type="checkbox" data-ajuste="tranquilo"> Ritmo tranquilo</label>
+  <label><input type="checkbox" data-ajuste="rapido"> Ritmo rápido</label>
   <label><input type="checkbox" data-ajuste="lecciones"> Lecciones al empezar</label>
   <label><input type="checkbox" data-ajuste="menosMovimiento"> Menos movimiento</label>
   <button class="principal volver">Listo</button>
@@ -71,14 +72,15 @@
     <dt>Lavadoras</dt><dd>Quitan las manchas. La ropa manchada se vende menos y la devuelven.</dd>
     <dt>Percheros</dt><dd>Cuelga ropa para venderla. También puedes tomar la ★ o una manchada.</dd>
     <dt>Vitrina</dt><dd>Viste los maniquíes y entra más gente.</dd>
-    <dt>Clientes</dt><dd>Habla con quien mira. Si llevas en la mano lo que busca, paga mejor.</dd>
+    <dt>Clientes</dt><dd>Habla con quien mira y compra más. Si llevas en la mano lo que busca, paga mejor.</dd>
+    <dt>Probadores</dt><dd>Quien duda se mide la ropa. Pregúntale cómo le queda y se la lleva.</dd>
     <dt>Caja</dt><dd>Cobra, compra ropa y atiende quejas. Contrata a Yari para que cobre por ti.</dd>
     <dt>Maniquí de fotos</dt><dd>Retrata una pieza limpia para venderla en línea.</dd>
     <dt>Computadora</dt><dd>Tu tienda en línea: publica, cambia precios y contesta. Los pedidos se envían en el mostrador.</dd>
     <dt>Redes</dt><dd>También en la computadora. Caralibro trae gente a la tienda e Instafoto vende más en línea.</dd>
     <dt>Corcho</dt><dd>Dice qué ropa buscan hoy ★ y qué buscarán mañana.</dd>
     <dt>Puerta</dt><dd>Abre la tienda y termina el día. Viernes y sábado, también la rebaja.</dd>
-    <dt>Aire y baño</dt><dd>Si se dañan, arréglalos tú o llama a alguien.</dd>
+    <dt>Aire y baño</dt><dd>Quien usa el baño se queda a mirar más. Límpialo a veces. Si algo se daña, arréglalo tú o llama a alguien.</dd>
     <dt>MR</dt><dd>El perro de Viky no ve: duerme, pasea y choca. Acarícialo cuando pase.</dd>
     <dt>Dulces</dt><dd>Lo que horneas se vende solo. Al lado escoges qué traer mañana.</dd>
     <dt>Mesas</dt><dd>Un comerciante te pide espacio en la caja y te paga por usarlo.</dd>

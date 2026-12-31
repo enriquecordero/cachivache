@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Enrique Rocha (@soyenriquerocha)
 // SPDX-License-Identifier: MIT
 // juego.js: une pantallas, reloj, cámara y sonido. Las reglas viven en nivel.js y los números en parametros.js.
+import { falto, paraLaProxima } from './consejos.js';
 import { crearMundo } from './motor/mundo.js';
 import { angle } from './motor/mate.js';
 import { crearEntrada } from './motor/entrada.js';
@@ -21,19 +22,19 @@ import { AIRE } from './luz-fina.js';
 import { PARAMETROS as P } from './parametros.js';
 
 const $ = id => document.getElementById(id), lienzo = $('vista'), guardado = crearGuardado('secondhands');
-const ajustes = { musica: .5, ambiente: .8, efectos: .9, lecciones: true, tranquilo: false, menosMovimiento: matchMedia('(prefers-reduced-motion: reduce)').matches, ...guardado.cargar('ajustes', {}) };
+const ajustes = { musica: .5, ambiente: .8, efectos: .9, lecciones: true, rapido: false, menosMovimiento: matchMedia('(prefers-reduced-motion: reduce)').matches, ...guardado.cargar('ajustes', {}) };
 const aspecto = ASPECTOS[0]; await cargarModelos([...VECINOS, YARI].map(v => v.id));
 const mundo = crearMundo(lienzo, { palette: aspecto.paleta, aire: AIRE }), lugar = crearLugar(mundo, aspecto), entrada = crearEntrada(lienzo, { mirar: true, botones: [{ accion: 'saltar', texto: 'Más' }, { accion: 'usar', texto: 'Usar' }] }), sonido = crearSonido(ajustes), avisar = crearAviso($('aviso')), camara = crearCamaraTienda(mundo, lugar.muros), ambiente = crearAmbiente(sonido);
 let portada = true, nivel = null, semilla = 1, giro = 0, inclina = 0, miro = 0, junto = 0, frente = 0; const COMPU = lugar.estaciones.find(o => o.id === 'compu'); // miro: segundos que faltan para que la cámara vuelva sola
 
 /** Quien termina o salta las lecciones no las vuelve a ver, salvo que las prenda en Ajustes. */
 function ajustar(k, v) { ajustes[k] = v; guardado.guardar('ajustes', ajustes); for (const n of document.querySelectorAll(`[data-ajuste=${k}]`)) n.checked = v; }
-function empezar(s = semilla, lecciones = false) { semilla = s; nivel?.desmontar(); nivel = crearNivel(mundo, lugar, { semilla, avisar, sonido, lecciones, calma: () => ajustes.tranquilo, alAprender: () => ajustar('lecciones', false) }); inclina = miro = 0; camara.cortar(nivel.quien, giro = nivel.quien.rumbo); }
+function empezar(s = semilla, lecciones = false) { semilla = s; nivel?.desmontar(); nivel = crearNivel(mundo, lugar, { semilla, avisar, sonido, lecciones, calma: () => !ajustes.rapido, alAprender: () => ajustar('lecciones', false) }); inclina = miro = 0; camara.cortar(nivel.quien, giro = nivel.quien.rumbo); }
 /** Menos movimiento: sin acercar la cámara al hablar, sin polvo, sin pestañeos y sin señales que giran. */
 const calmar = () => { mundo.calma = ajustes.menosMovimiento; document.body.classList.toggle('calma', mundo.calma); }; calmar();
 empezar(); const tablero = crearTablero(mundo, i => nivel.elegir(i), () => nivel.negocio.soltarTrato(), k => { if (nivel.negocio.decide?.compu) nivel.negocio.compu(k); });
 /** Pantalla del final: qué pasó, cómo quedó la caja y la mejor semana guardada. */
-function terminar() { const n = nivel.negocio, gana = nivel.resultado === 'gana', queda = Math.round(n.caja - n.vales), mejor = guardado.cargar('mejor', null); if (gana && (mejor === null || queda > mejor)) guardado.guardar('mejor', queda); $('t-fin').textContent = gana ? 'La tienda ya es rentable' : n.dia < 5 || n.motivo.startsWith('No') ? 'La tienda quebró' : 'La semana no dejó ganancia'; $('resumen').textContent = `${n.cuento.cierre()} ${n.motivo} Vendiste ${n.vendidas} piezas${n.perdidos ? ` y ${n.perdidos === 1 ? 'una persona se cansó' : `${n.perdidos} personas se cansaron`} de esperar` : ' y nadie se cansó de esperar'}.${gana ? mejor !== null && queda <= mejor ? ` Tu mejor semana: ${dinero(mejor)}.` : ' Es tu mejor semana.' : ''}`; for (const [i, f] of (gana ? [523, 659, 784, 1047] : [392, 330, 262]).entries()) sonido.nota(f, { nivel: .12, dura: gana ? 1.2 : 1.6, retraso: i * (gana ? .13 : .3), tipo: 'triangle' }); $('otra').disabled = true; pantallas.ir('fin'); setTimeout(() => { $('otra').disabled = false; if (pantallas.es('fin')) $('otra').focus({ preventScroll: true }); }, 1200); } // un momento para leer: quien venía apretando teclas no se salta el resultado
+function terminar() { const n = nivel.negocio, gana = nivel.resultado === 'gana', queda = Math.round(n.caja - n.vales), mejor = guardado.cargar('mejor', null); if (gana && (mejor === null || queda > mejor)) guardado.guardar('mejor', queda); $('t-fin').textContent = gana ? 'La tienda ya es rentable' : n.dia < 5 || n.motivo.startsWith('No') ? 'La tienda quebró' : 'La semana no dejó ganancia'; $('resumen').textContent = `${n.cuento.cierre()} ${n.motivo} Vendiste ${n.vendidas} piezas${n.perdidos ? ` y ${n.perdidos === 1 ? 'una persona se cansó' : `${n.perdidos} personas se cansaron`} de esperar` : ' y nadie se cansó de esperar'}.${gana ? mejor !== null && queda <= mejor ? ` Tu mejor semana: ${dinero(mejor)}.` : ' Es tu mejor semana.' : n.quiebra ? '' : ` Te faltaron ${dinero(falto(n, P.negocio))} para ganar.`}`; $('proxima').hidden = gana; $('proxima').querySelector('ul').replaceChildren(...(gana ? [] : paraLaProxima(n, P.negocio)).map(t => { const li = document.createElement('li'); li.textContent = t; return li; })); for (const [i, f] of (gana ? [523, 659, 784, 1047] : [392, 330, 262]).entries()) sonido.nota(f, { nivel: .12, dura: gana ? 1.2 : 1.6, retraso: i * (gana ? .13 : .3), tipo: 'triangle' }); $('otra').disabled = true; pantallas.ir('fin'); setTimeout(() => { $('otra').disabled = false; if (pantallas.es('fin')) $('otra').focus({ preventScroll: true }); }, 1200); } // un momento para leer: quien venía apretando teclas no se salta el resultado
 
 const OTRA = $('reiniciar').textContent;
 /** En el inicio se ve la mejor semana guardada, si hay. */

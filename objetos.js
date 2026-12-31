@@ -7,7 +7,7 @@ import { MESA } from './reposteria.js';
 
 export const PERCHEROS = [{ x: 1.7, z: -1.9 }, { x: 3.7, z: -1.9 }, { x: 1.7, z: 1.9 }, { x: 3.7, z: 1.9 }];
 /** Cómo está cada cosa al empezar la partida. */
-export const INICIO = { abanico: true, luces: true, aire: true, aro: true, letrero: true, bano: true, abierto: false, cortina1: false, cortina2: true };
+export const INICIO = { abanico: true, luces: true, aire: true, aro: true, letrero: true, bano: true, abierto: false, cortina1: true, cortina2: true };
 const ropa = { id: 'percheros', nombre: 'Perchero', accion: 'Acomodar ropa', hecho: 'Ropa acomodada', gesto: 'ropa', dura: 1.4 };
 export const OBJETOS = [
   // trabajo
@@ -36,9 +36,9 @@ export const OBJETOS = [
   { id: 'aire', nombre: 'Aire acondicionado', accion: ['Apagar el aire', 'Prender el aire'], hecho: ['El aire está enfriando', 'Aire apagado'], x: -5.84, z: -3.3, ax: .15, az: .6, cambia: 'aire' },
   { id: 'corcho', nombre: 'Corcho de vales', accion: 'Ver qué buscan', hecho: 'Vales al día', x: -5.84, z: -.6, ax: .15, az: .9, pieza: 'vales', gesto: 'tiembla' },
   { id: 'reloj', nombre: 'Reloj', accion: 'Darle cuerda', hecho: 'Son las nueve', x: -5.84, z: 1, ax: .15, az: .4, pieza: 'minutero', gesto: 'cuerda', dura: 1.2 },
-  { id: 'bano', nombre: 'Baño', accion: ['Cerrar la puerta', 'Abrir la puerta'], hecho: ['Baño abierto', 'Baño cerrado'], x: -4.3, z: 3.3, ax: .12, az: .5, cambia: 'bano' },
-  { id: 'probadores', nombre: 'Probador', accion: ['Cerrar la cortina', 'Abrir la cortina'], hecho: ['Probador abierto', 'Probador cerrado'], x: 5.35, z: 4.08, ax: .68, az: .6, cambia: 'cortina1' },
-  { id: 'probadores', nombre: 'Probador', accion: ['Cerrar la cortina', 'Abrir la cortina'], hecho: ['Probador abierto', 'Probador cerrado'], x: 5.35, z: 5.33, ax: .68, az: .6, cambia: 'cortina2' },
+  { id: 'bano', nombre: 'Baño', accion: 'Limpiar el baño', hecho: 'Baño limpio', x: -4.3, z: 3.3, ax: .12, az: .5, puerta: 'bano' },
+  { id: 'probadores', nombre: 'Probador', accion: 'Preguntar cómo le queda', hecho: 'Se lo lleva', x: 5.35, z: 4.08, ax: .68, az: .6, puerta: 'cortina1' },
+  { id: 'probadores', nombre: 'Probador', accion: 'Preguntar cómo le queda', hecho: 'Se lo lleva', x: 5.35, z: 5.33, ax: .68, az: .6, puerta: 'cortina2' },
   { id: 'espejo', nombre: 'Espejo', accion: 'Mirarte al espejo', hecho: 'Lista para abrir', x: 5.35, z: 3.32, ax: .38, az: .08, pieza: 'espejo', gesto: 'tiembla' },
   { id: 'letrero', nombre: 'Letrero', accion: ['Apagar el letrero', 'Prender el letrero'], hecho: ['Letrero prendido', 'Letrero apagado'], x: .95, z: 7.92, ax: .6, az: .08, cambia: 'letrero' },
 ];
@@ -70,15 +70,16 @@ export function crearObjetos({ mundo, moviles, tela, focos, brilla, aro, letrero
     letrero.emissiveIntensity = P.letrero ? .55 : 0; letrero.color.setScalar(P.letrero ? 1 : .22); piloto.emissiveIntensity = P.aire ? 2 : 0; carteles[0].visible = P.abierto; carteles[1].visible = !P.abierto;
     if (!deUna) return; for (const k of activos.keys()) if (k.pieza) vuelve(moviles[k.pieza]); else tela.mover(k.barra, 1); activos.clear(); destello = 0; const [b, c1, c2] = metas(); puerta.rotation.y = b; cortinas[0].scale.z = c1; cortinas[1].scale.z = c2; viento = +P.abanico; frio = +P.aire;
   }
-  let titila = false;
+  let titila = false; const sacude = { bano: 0, cortina1: 0, cortina2: 0 }, hojas = { bano: puerta, cortina1: cortinas[0], cortina2: cortinas[1] };
   return { mostrar, titila(si) { if (titila && !si) mostrar(P); titila = si; },
-    tocar(o, dura = 0) { largo.set(o, dura || o.dura || .8); if (o.gesto) activos.set(o, 0); if (o.gesto === 'foto') destello = 1; },
+    tocar(o, dura = 0) { largo.set(o, dura || o.dura || .8); if (o.puerta) sacude[o.puerta] = 1; if (o.gesto) activos.set(o, 0); if (o.gesto === 'foto') destello = 1; },
     cuadro(dt) { reloj += dt; if (titila && P.luces) { const k = .45 + .55 * (.5 + .5 * Math.sin(reloj * 9)); focos.forEach((f, i) => { f.intensity = luz[i] * k; }); brilla.emissiveIntensity = tubo * k; } // menos de dos pestañeos por segundo: no es un destello
  const [b, c1, c2] = metas();
       for (const [o, antes] of activos) { const f = antes + dt / largo.get(o); if (o.pieza) { vuelve(moviles[o.pieza]); if (f < 1) GESTOS[o.gesto](moviles[o.pieza], f); } else tela.mover(o.barra, Math.min(1, f)); if (f < 1) activos.set(o, f); else activos.delete(o); }
       puerta.rotation.y += angle(b - puerta.rotation.y) * (1 - Math.exp(-7 * dt)); cortinas[0].scale.z = damp(cortinas[0].scale.z, c1, 7, dt); cortinas[1].scale.z = damp(cortinas[1].scale.z, c2, 7, dt);
+      for (const k in sacude) { sacude[k] = Math.max(0, sacude[k] - dt * 1.6); hojas[k].rotation.z = Math.sin(sacude[k] * 14) * .05 * sacude[k]; } // al tocarlas se mueven un poco
       viento = damp(viento, +P.abanico, 2, dt); aspas.rotation.z += dt * 14 * viento; frio = damp(frio, +P.aire, 3, dt); cintas.forEach((c, i) => { c.rotation.z = frio * (.75 + Math.sin(reloj * 9 + i * 1.7) * .22); });
       destello = Math.max(0, destello - dt * 2.5); aro.emissiveIntensity = (P.aro ? 3 : .03) + destello * 14; },
     /** Para las pruebas: números que cambian si el objeto reacciona. */
-    huella(o) { if (o.barra !== undefined) return tela.huella(o.barra); if (o.pieza) { const m = moviles[o.pieza]; return [...m.position.toArray(), m.rotation.x, m.rotation.y, m.rotation.z, ...m.scale.toArray()]; } return { abanico: [viento], luces: [focos[0].intensity], aire: [frio], aro: [aro.emissiveIntensity], letrero: [letrero.emissiveIntensity], bano: [puerta.rotation.y], abierto: [+carteles[0].visible], cortina1: [cortinas[0].scale.z], cortina2: [cortinas[1].scale.z] }[o.cambia]; } };
+    huella(o) { if (o.barra !== undefined) return tela.huella(o.barra); if (o.pieza) { const m = moviles[o.pieza]; return [...m.position.toArray(), m.rotation.x, m.rotation.y, m.rotation.z, ...m.scale.toArray()]; } return { abanico: [viento], luces: [focos[0].intensity], aire: [frio], aro: [aro.emissiveIntensity], letrero: [letrero.emissiveIntensity], bano: [puerta.rotation.y, puerta.rotation.z], abierto: [+carteles[0].visible], cortina1: [cortinas[0].scale.z, cortinas[0].rotation.z], cortina2: [cortinas[1].scale.z, cortinas[1].rotation.z] }[o.cambia ?? o.puerta]; } };
 }
