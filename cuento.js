@@ -4,13 +4,14 @@ import { HISTORIA } from './historia.js';
 import { dinero } from './precio.js';
 
 const LLAMA = 'Viky, ven un momento', saludo = id => id.endsWith('-saluda');
-export function ponerCuento(n, N) {
+/** previo: cómo quedó la historia la semana pasada, o nada. */
+export function ponerCuento(n, N, previo = null) {
   const h = crearHistoria(HISTORIA), C = N.cuento, vino = {}, ahora = () => n.dia * N.dia + n.t;
   const pasa = id => { const r = h.evento(id); n.cambiosCaja++; return r.texto; }, toca = () => h.misionActual?.id ?? null;
   /** Lo que esa persona tiene pendiente por decir de la caja, o null si solo saluda. */
   const pendiente = id => !!HISTORIA.personajes[id] && !h.final && n.dia >= C.desde[id === 'nereida' && toca() === 'decidir' ? 'entrega' : id] && h.hablables(id).some(d => !saludo(d));
-  let guardados = false;
-  const decidir = () => n.abre({ tipo: 'zapatos', valor: C.zapatos, titulo: 'Estos zapatos son de Doña Nereida. Los pagó hace años y nunca se los dieron', opciones: [{ t: 'Guardárselos', d: `${n.dia < C.desde.entrega ? 'Ella viene desde el jueves' : 'Ella pasa por aquí'}. No da dinero, pero vendrá más gente`, hacer: () => { guardados = true; return 'Guardados. Dáselos cuando venga'; } }, { t: 'Venderlos', d: `Entran ${dinero(C.zapatos)} ahora. Ella se queda sin zapatos`, hacer: () => { n.caja += C.zapatos; return pasa('zapatos-vendidos'); } }] });
+  if (previo) h.cargar(previo.h); const vieja = !!h.final; /* la historia ya terminó otra semana: no se vuelve a contar */ let guardados = !!previo?.guardados;
+  const decidir = () => n.abre({ tipo: 'zapatos', valor: C.zapatos, titulo: 'Estos zapatos son de Doña Nereida. Los pagó hace años y nunca se los dieron', opciones: [{ t: 'Guardárselos', d: `${n.dia < C.desde.entrega ? 'Ella viene desde el jueves' : 'Ella pasa por aquí'}. No da dinero, pero vendrá más gente`, hacer: () => { guardados = true; return 'Guardados. Dáselos cuando venga'; } }, { t: 'Venderlos', d: `Entran ${dinero(C.zapatos)} ahora. Ella se queda sin zapatos`, hacer: () => { n.mueve('otros', C.zapatos); return pasa('zapatos-vendidos'); } }] });
   n.cambiosCaja = 0;
   n.cuento = {
     get caja() { return h.mundo.caja; }, get mision() { return toca(); }, get objetivo() { return h.misionActual?.objetivo ?? ''; }, get banderas() { return h.banderas; }, get final() { return h.final?.id ?? null; }, pendiente,
@@ -27,7 +28,8 @@ export function ponerCuento(n, N) {
     /** Abre lo que esa persona viene a decir. Falso si no hay nada pendiente. */
     charla(c) { if (!pendiente(c.persona)) return false; const r = h.dialogo(c.persona), busca = { t: 'Preguntarle qué busca', d: 'Seguir con la venta', hacer: () => n.charlar(c) };
       n.abre({ tipo: 'cuento', cliente: c, valor: 0, entrega: c.persona === 'nereida' && toca() === 'decidir', titulo: `«${r.texto}»`, opciones: c.persona === 'nereida' && toca() === 'decidir' ? [{ t: 'Darle sus zapatos', d: 'Ya los pagó. No entra dinero', hacer: () => { n.fama = Math.min(1.4, n.fama + C.fama); c.habla('¡El sábado voy a bailar!'); return pasa('zapatos-entregados'); } }, { ...busca, d: 'Los zapatos siguen en la caja' }] : [busca, { t: 'Darle las gracias', d: 'Sigue mirando', hacer: () => { c.di('sigue'); return ''; } }] }); return true; },
+    guardar: () => ({ h: h.serializar(), guardados }),
     /** Lo que se cuenta al terminar la semana. */
-    cierre: () => h.final?.texto ?? (h.mundo.caja === 'cerrada' ? 'La caja de la puerta sigue sin abrir.' : 'Los zapatos de la caja siguen esperando a su dueña.'),
+    cierre: () => vieja ? '' : h.final?.texto ?? (h.mundo.caja === 'cerrada' ? 'La caja de la puerta sigue sin abrir.' : 'Los zapatos de la caja siguen esperando a su dueña.'),
   };
 }

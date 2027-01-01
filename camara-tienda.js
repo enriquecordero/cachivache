@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { angle, damp } from './motor/mate.js';
 import { CUARTO, SALON } from './tienda.js';
 import { ANEXO } from './tienda-anexo.js';
+import { SALA } from './tienda-salon.js';
 
 const CABEZA = 1.25; // punto de Viky que nunca debe quedar tapado
 /** Qué parte del camino de a hacia b está libre de cajas { x, z, ax, az, vista: altura }. 1 = todo. */
@@ -14,11 +15,12 @@ export function libre(a, b, cajas, margen = .12) {
     if (toca && t0 < f) f = t0; } return f;
 }
 
-export function crearCamaraTienda(mundo, muros) {
+/** amplio(): si ya se compró el local de al lado. */
+export function crearCamaraTienda(mundo, muros, amplio = () => false) {
   const c = mundo.camera, L = { x: SALON.x - .45, z: SALON.z - .2, y: SALON.alto - .25 }; let giro = 0, cabe = 1, lado = 0, x = 0, z = 0;
-  c.near = .08; const [A0, A1] = ANEXO.hueco, orilla = cz => (x > SALON.x || (cz > A0 + .15 && cz < A1 - .15) ? ANEXO.x1 - .3 : L.x), entreX = (v, cz) => Math.max(-L.x, Math.min(orilla(cz), v)), cabeX = (hx, hz, dx) => ((dx > 0 ? orilla(hz) : -L.x) - entreX(hx, hz)) / dx; // al salón nuevo solo se asoma por el hueco
+  c.near = .08; const [A0, A1] = ANEXO.hueco, orilla = cz => (amplio() && ((x > SALON.x && cz > ANEXO.z1) || (cz > SALA.fondo[0] + .15 && cz < SALA.fondo[1] - .15)) ? SALA.x1 - .3 : x > SALON.x || (cz > A0 + .15 && cz < A1 - .15) ? ANEXO.x1 - .3 : L.x), entreX = (v, cz) => Math.max(-L.x, Math.min(orilla(cz), v)), cabeX = (hx, hz, dx) => ((dx > 0 ? orilla(hz) : -L.x) - entreX(hx, hz)) / dx; // al salón nuevo solo se asoma por el hueco
   /** Hasta dónde llega la cámara hacia el fondo: a la trastienda solo se asoma por la puerta. */
-  const [P0, P1] = CUARTO.puerta, fondo = cx => (cx > SALON.x ? ANEXO.z1 - .25 : z > SALON.z || (cx > P0 + .15 && cx < P1 - .15) ? CUARTO.z1 - .2 : L.z), entreZ = (v, cx) => Math.max(-L.z, Math.min(fondo(cx), v)), cabeZ = (hx, hz, dz) => ((dz > 0 ? fondo(hx) : -L.z) - entreZ(hz, hx)) / dz;
+  const [P0, P1] = CUARTO.puerta, fondo = cx => (cx > SALON.x ? amplio() ? SALA.z1 - .2 : ANEXO.z1 - .25 : z > SALON.z || (cx > P0 + .15 && cx < P1 - .15) ? CUARTO.z1 - .2 : L.z), entreZ = (v, cx) => Math.max(-L.z, Math.min(fondo(cx), v)), cabeZ = (hx, hz, dz) => ((dz > 0 ? fondo(hx) : -L.z) - entreZ(hz, hx)) / dz;
   /** El dintel y el techo bajito de la trastienda. */
   const techo = q => (q < 7.2 ? L.y : q < 7.75 ? L.y + (1.95 - L.y) * (q - 7.2) / .55 : q < 8.35 ? 1.95 : Math.min(CUARTO.alto - .25, 1.95 + (q - 8.35)));
   const espacio = (giro, { distancia, alto, hombro }, y = alto) => { const s = Math.sin(giro), k = Math.cos(giro), hx = x - k * hombro, hz = z + s * hombro, dx = -s * distancia, dz = -k * distancia; let t = 1; if (dx) t = Math.min(t, cabeX(hx, hz, dx)); if (dz) t = Math.min(t, cabeZ(hx, hz, dz)); return Math.min(t, libre([x, CABEZA, z], [hx + dx, y, hz + dz], muros)); };

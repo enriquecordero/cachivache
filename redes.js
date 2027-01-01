@@ -13,7 +13,7 @@ export function ponerRedes(n, N, semilla) {
   /** Ropa limpia de este tipo a la venta en la tienda: lo que se puede prometer sin mentir. */
   const hay = tipo => n.colgadas().filter(q => q.p.tipo === tipo && !q.p.manchada).length;
   function postea(red, que) {
-    const paga = que === 'anuncio' ? P.doble : que === 'mr' ? .4 : 1, a = alcance() * paga, p = red ? n.linea[0]?.p : n.colgadas().find(q => n.buscada(q.p))?.p; R.dia[red] = n.dia; if (que === 'anuncio') n.caja -= P.anuncio;
+    const paga = que === 'anuncio' ? P.doble : que === 'mr' ? .4 : 1, a = alcance() * paga, p = red ? n.linea[0]?.p : n.colgadas().find(q => n.buscada(q.p))?.p; R.dia[red] = n.dia; if (que === 'anuncio') n.mueve('gastos', -P.anuncio);
     const mas = que === 'mr' ? [10, 6, 3][Math.min(2, R.mr++)] : que === 'anuncio' ? 6 : 3; suma(mas); R.ultimo[red] = { que, gusta: 0, tope: Math.round(R.seguidores * (que === 'mr' ? .9 : .4) * (que === 'anuncio' ? 2 : 1)), dia: n.dia, tela: p?.tela ?? 3, tipo: p?.tipo };
     if (red === 0) { R.empuje += P.dura * a; if (que === 'pieza') R.estrella += P.dura * a; } else R.brillo += P.brilla * a;
     R.llegan.push({ red, t: 9 + z() * 8 }); if (z() < .6) R.llegan.push({ red, t: 24 + z() * 12 });

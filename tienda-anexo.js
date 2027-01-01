@@ -9,9 +9,9 @@ const liso = { sombra: 0, variar: .03 }, suave = { sombra: .25, variar: .1 };
 /** Paredes, piso, techo y ventana del salón nuevo. `pared` es la del salón: zócalo, pared y moldura. */
 export function ponerAnexo({ A, H, X, Z, bloque, muro, pared, escena, matPiso, cristales }) {
   const { x1, z1, hueco: [a, b] } = ANEXO, solido = (x0, x2, z0, z2) => muro((x0 + x2) / 2, (z0 + z2) / 2, (x2 - x0) / 2, (z2 - z0) / 2, H), ancho = x1 - X, medio = (X + x1) / 2, f = -Z - .1;
-  pared(.16, a + Z, X + .08, (a - Z) / 2); solido(X, X + .16, -Z, a); /* junto a la vitrina */ pared(.9, z1 - b, X + .45, (b + z1) / 2); solido(X, X + .9, b, z1); pared(.8, Z + .8 - z1, X + .4, (z1 + Z + .8) / 2); solido(X, x1 + .2, z1, Z + .2); // lo que queda de la pared vieja
+  pared(.16, a + Z, X + .08, (a - Z) / 2); solido(X, X + .16, -Z, a); /* junto a la vitrina */ pared(.9, z1 - b, X + .45, (b + z1) / 2); solido(X, X + .9, b, z1); // lo que queda de la pared vieja. De ahí al fondo sigue tienda-salon.js, que también hace la pared de atrás
   for (const [z, w] of [[a, .2], [b, .94]]) bloque(w, H, .1, A.madera, X + w / 2 - .02, 0, z, 0, liso); bloque(.2, .22, b - a, A.madera, X + .08, H - .24, (a + b) / 2, 0, liso);
-  pared(ancho + .8, .4, medio + .4, z1 + .2); pared(.8, z1 + Z + 1.6, x1 + .4, (z1 - Z) / 2 - .2); solido(x1, x1 + .2, -Z - .2, z1 + .2); solido(X, x1, -Z - .2, -Z);
+  pared(.8, z1 + Z + 1.6, x1 + .4, (z1 - Z) / 2 - .2); solido(x1, x1 + .2, -Z - .2, z1 + .2); solido(X, x1, -Z - .2, -Z);
   bloque(ancho + .8, .6, z1 + Z + 1.6, A.techo, medio + .4 + .4, H - .02, (z1 - Z) / 2, 0, liso);
   const v0 = 7, v1 = 9.2; bloque(ancho + .8, H - 2.75, .2, A.pared, medio + .4, 2.75, f, 0, liso); bloque(v0 - X, 2.75, .2, A.zocalo, (X + v0) / 2, 0, f, 0, liso); bloque(x1 + .8 - v1, 2.75, .2, A.zocalo, (v1 + x1 + .8) / 2, 0, f, 0, liso); bloque(v1 - v0, .5, .2, A.zocalo, (v0 + v1) / 2, 0, f, 0, liso); for (const x of [v0, v1]) bloque(.07, 2.25, .1, A.madera, x, .5, f, 0, liso); cristales.push(mover(caja(v1 - v0, 2.25, .02, '#ffffff'), (v0 + v1) / 2, 1.62, f));
   const piso = new THREE.Mesh(new THREE.PlaneGeometry(ancho, Z + z1).rotateX(-Math.PI / 2).translate(medio, 0, (z1 - Z) / 2), matPiso); piso.receiveShadow = true; escena.add(piso);

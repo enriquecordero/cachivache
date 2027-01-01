@@ -18,7 +18,7 @@ export function ponerReposteria(n, N, semilla) {
   d.antoja = () => d.quedan() > 0 && z() < H.gusta;
   d.efecto = k => (d.doble && d.hay[d.doble] > 0 && DULCES[d.doble][k]) || 1;
   /** Alguien escoge un dulce o dos y deja el dinero. Devuelve qué se llevó, o null. */
-  d.vender = () => { const l = K.flatMap(k => Array(d.hay[k]).fill(k)); if (!l.length) return null; const k = l[Math.floor(z() * l.length)], c = Math.min(d.hay[k], z() < H.dos ? 2 : 1), v = c * H[k].precio; d.hay[k] -= c; d.vendidos += c; d.hoy += v; d.total += v; n.caja += v; return c > 1 ? DULCES[k].varias : DULCES[k].uno; };
+  d.vender = () => { const l = K.flatMap(k => Array(d.hay[k]).fill(k)); if (!l.length) return null; const k = l[Math.floor(z() * l.length)], c = Math.min(d.hay[k], z() < H.dos ? 2 : 1), v = c * H[k].precio; d.hay[k] -= c; d.vendidos += c; d.hoy += v; d.total += v; n.mueve('dulces', v); return c > 1 ? DULCES[k].varias : DULCES[k].uno; };
   /** Empieza otro día: bandejas llenas. Devuelve lo que dejaron ayer. */
   n.abrirDulces = () => { const v = d.hoy; servir(); return v; };
   n.hornear = () => { d.visto = true; const cambia = k => ({ t: `Más ${DULCES[k].varias}`, d: `${DULCES[k].nota}. A ${dinero(H[k].precio)}`, no: d.manana === k ? 'Ya es lo que vas a hornear' : null, hacer: () => { d.manana = k; return `Mañana traes más ${DULCES[k].varias}`; } });

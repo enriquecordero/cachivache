@@ -9,6 +9,7 @@ import { ponerDetalles } from './tienda-detalles.js';
 import { ponerLuzFina } from './luz-fina.js';
 import { ponerMesas } from './tienda-puestos.js';
 import { ponerCuartos } from './tienda-cuartos.js';
+import { EXTRA, ponerSalon } from './tienda-salon.js';
 import { ponerAnexo, ponerDulces } from './tienda-anexo.js';
 import { caja, cilindro, fundir, materialPintado, mover, pintar, torno, tubo } from './motor/modelar.js';
 
@@ -114,10 +115,11 @@ export function crearTienda(mundo, A) {
   const estante = MODELOS.perchero; if (estante) { const m = new THREE.InstancedMesh(estante, pintado, PERCHEROS.length), M = new THREE.Matrix4(); PERCHEROS.forEach((p, i) => m.setMatrixAt(i, M.makeTranslation(p.x, 0, p.z))); m.castShadow = m.receiveShadow = true; escena.add(m); }
   for (const p of PERCHEROS) { if (!estante) for (const l of [-1, 1]) { pon(cilindro(.02, .02, 1.5, '#aab2b6', liso), p.x, .75, p.z + l * 1.15); bloque(.62, .04, .05, '#6f787d', p.x, 0, p.z + l * 1.15, 0, liso); } if (!estante) pon(cilindro(.018, .018, 2.4, '#c3cacd', liso), p.x, 1.5, p.z, Math.PI / 2); barra(p.x, p.z, 2.15, 1.5, 12); muro(p.x, p.z, .3, 1.2, 1.5); }
   pon(cilindro(.018, .018, 5, '#c3cacd', liso), 5.6, 1.85, 0, Math.PI / 2); for (const z of [-2.4, 0, 2.4]) bloque(.4, .03, .03, '#8d959b', 5.8, 1.85, z, 0, liso); barra(5.6, 0, 4.8, 1.85, 24); muro(5.65, 0, .3, 2.5, 1.85);
-  bloque(1.5, .05, .8, A.madera, .2, .7, 4.6); for (const [x, z] of [[-.45, 4.3], [.85, 4.3], [-.45, 4.9], [.85, 4.9]]) bloque(.06, .7, .06, A.madera, x, 0, z, 0, liso); movil('dobladas', .2, .75, 4.6, () => { for (let i = 0; i < 4; i++) for (let j = 0; j < 3 + i % 2 + (A.desorden ? 3 : 0); j++) bloque(.3, .055, .36, TELAS[Math.floor(azar() * 12)], -.35 + i * .36, .75 + j * .057, 4.6 + (azar() - .5) * .05, (azar() - .5) * .3, liso); }); muro(.2, 4.6, .75, .4);
+  for (const p of EXTRA) barra(p.x, p.z, 2.15, 1.5, 12);
+  movil('mesaRopa', .2, 0, 4.6, () => { bloque(1.5, .05, .8, A.madera, .2, .7, 4.6); for (const [x, z] of [[-.45, 4.3], [.85, 4.3], [-.45, 4.9], [.85, 4.9]]) bloque(.06, .7, .06, A.madera, x, 0, z, 0, liso); }); movil('dobladas', .2, .75, 4.6, () => { for (let i = 0; i < 4; i++) for (let j = 0; j < 3 + i % 2 + (A.desorden ? 3 : 0); j++) bloque(.3, .055, .36, TELAS[Math.floor(azar() * 12)], -.35 + i * .36, .75 + j * .057, 4.6 + (azar() - .5) * .05, (azar() - .5) * .3, liso); }); muros.push({ x: .2, z: 4.6, ax: .75, az: .4, vista: 0, sin: 'perchero' });
   const tela = crearColgadas(mundo, puestos.length), enBarra = puestos.map(() => null), visten = crearColgadas(mundo, 2), mece = new Map(); 
   const colgar = (i, m = 0) => tela.poner(i, enBarra[i], { ...puestos[i], giro: enBarra[i]?.giro ?? 0, mece: m });
-  const surtir = (perchas, vitrina) => { perchas.forEach((l, b) => l.forEach((p, i) => { enBarra[tramos[b][0] + i] = p; colgar(tramos[b][0] + i); })); vitrina.forEach((p, i) => visten.poner(i, p, { x: [-4.2, -.4][i], y: 1.68, z: -7.28, tam: 1.12 })); };
+  const surtir = (perchas, vitrina) => { tramos.forEach(([a, z], b) => { for (let i = a; i < z; i++) { enBarra[i] = perchas[b]?.[i - a] ?? null; colgar(i); } }); vitrina.forEach((p, i) => visten.poner(i, p, { x: [-4.2, -.4][i], y: 1.68, z: -7.28, tam: 1.12 })); };
   const mecer = { mover(b, f) { const [a, z] = tramos[b]; mece.set(b, f); for (let i = a; i < z; i++) colgar(i, Math.sin(f * 16 - (i - a) * .35) * .32 * (1 - f)); }, huella: b => [mece.get(b) ?? 0] };
 
   // ---------- 5. rincón de fotos: maniquí de cuerpo entero frente a un papel sin fin ----------
@@ -140,11 +142,12 @@ export function crearTienda(mundo, A) {
   // ---------- maniquíes en la vitrina ----------
   for (const [x, color, giro, n] of [[-4.2, '#c96a4a', .2, 'vitrina1'], [-.4, '#2f6f8f', -.25, 'vitrina2']]) { bloque(1.5, .25, .8, A.madera, x, 0, -7.4); movil(n, x, .25, -7.4, () => { pon(cilindro(.03, .03, .8, '#8d959b', liso), x, .65, -7.4); pon(torno([[0, 0], [.17, .02], [.15, .2], [.21, .5], [.1, .62], [.06, .66], [.06, .74], [0, .76]], color, { sombra: .1 }).scale(1.05, 1, .72), x, 1, -7.4, 0, giro); }); muro(x, -7.4, .75, .45, 1.5); }
 
+  const brilla = mundo.material(new THREE.MeshStandardMaterial({ color: '#33363a', emissive: A.tubo.color, emissiveIntensity: A.tubo.brillo })), salon = ponerSalon({ mundo, A, H, X, Z, bloque, pared, movil, moviles, muros, letrero: (...a) => letrero(mundo, ...a), pintado, matPiso, brilla, escena });
   const detalles = ponerDetalles({ mundo, letrero, A, H, X, Z, pon, bloque, muro, muros, escena, deFuera, cajaPuerta: moviles.caja });
   const malla = new THREE.Mesh(fundir(piezas), pintado); malla.castShadow = malla.receiveShadow = true; escena.add(malla);
 
   // ---------- luz de adentro ----------
-  const brilla = mundo.material(new THREE.MeshStandardMaterial({ color: '#33363a', emissive: A.tubo.color, emissiveIntensity: A.tubo.brillo })), focos = [], lamparas = [];
+  const focos = [], lamparas = [];
   for (const [x, z] of [[-3, -3.6], [2.6, -3.6], [-3, 3], [2.6, 3]]) { const y = A.bombillas ? 2.45 : H - .1; lamparas.push(A.bombillas ? new THREE.SphereGeometry(.11, 16, 12).translate(x, y, z) : new THREE.BoxGeometry(.28, .06, 2).translate(x, y, z)); const l = new THREE.PointLight(A.tubo.color, A.tubo.luz, 11, 1.6); l.position.set(x, y - .35, z); escena.add(l); focos.push(l); }
   if (A.bombillas) for (const l of focos) { const cable = new THREE.Mesh(cilindro(.008, .008, H - 2.5, '#15181b', liso), pintado); cable.position.set(l.position.x, (H + 2.5) / 2, l.position.z); const pantalla = new THREE.Mesh(torno([[.05, .2], [.26, .02], [.25, 0], [.04, .18]], A.zocalo, liso), pintado); pantalla.position.set(l.position.x, 2.42, l.position.z); escena.add(cable, pantalla); }
   const viejo = mundo.material(new THREE.MeshStandardMaterial({ color: '#33363a', emissive: A.tubo.color, emissiveIntensity: A.tubo.brillo })); lamparas.forEach((g, i) => escena.add(new THREE.Mesh(g, i === lamparas.length - 1 ? viejo : brilla)));
@@ -153,6 +156,8 @@ export function crearTienda(mundo, A) {
 
   const cartel = interior.material; cartel.emissive.set('#ffffff'); cartel.emissiveMap = cartel.map; cartel.needsUpdate = true;
   const bombillo = new THREE.PointLight(A.tubo.color, A.tubo.luz * .42, 5.5, 1.5); bombillo.position.set(-.6, 2.35, 9.9); const vidrio = new THREE.Mesh(new THREE.SphereGeometry(.09, 14, 10).translate(-.6, 2.5, 9.9), brilla); escena.add(bombillo, vidrio); // el bombillo de la trastienda
-  const objetos = crearObjetos({ mundo, moviles, tela: mecer, focos: [...focos, bombillo], brilla, aro: aro.material, letrero: cartel, carteles, ...cuartos, aspas });
-  return { muros, estaciones: OBJETOS, tocar: objetos.tocar, titila: objetos.titila, mostrar: objetos.mostrar, cuadro(dt, sinLuz = false) { objetos.cuadro(dt); fina.cuadro(dt, sinLuz); detalles.cuadro(dt); }, detalles, huella: objetos.huella, surtir, almacen, mesas: puestosRentados, dulces, bolsas(piezas) { saco.children.forEach((m, i) => { m.visible = i < Math.ceil(piezas / 2); }); } };
+  const objetos = crearObjetos({ mundo, moviles, tela: mecer, focos: [...focos, bombillo, ...salon.focos], brilla, aro: aro.material, letrero: cartel, carteles, ...cuartos, aspas });
+  const todos = [...muros];
+  const lugar = { muros, estaciones: OBJETOS, /** Pone la tienda como va con lo que se ha comprado: qué se ve, con qué se choca y qué se puede usar. */ mejorar(mejoras) { const va = o => (!o.solo || mejoras.includes(o.solo)) && (!o.sin || !mejoras.includes(o.sin)); muros.splice(0, Infinity, ...todos.filter(va)); lugar.estaciones = OBJETOS.filter(va); lugar.amplio = mejoras.includes('salon'); salon.mostrar(mejoras); }, tocar: objetos.tocar, titila: objetos.titila, mostrar: objetos.mostrar, cuadro(dt, sinLuz = false) { objetos.cuadro(dt); fina.cuadro(dt, sinLuz); detalles.cuadro(dt); }, detalles, huella: objetos.huella, surtir, almacen(a) { almacen(a); salon.doblar(a.ropa); }, mesas: puestosRentados, dulces, bolsas(piezas) { saco.children.forEach((m, i) => { m.visible = i < Math.ceil(piezas / 2); }); } };
+  return lugar;
 }

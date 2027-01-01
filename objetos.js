@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { angle, damp } from './motor/mate.js';
 import { SITIOS } from './puestos.js';
 import { MESA } from './reposteria.js';
+import { EXTRA } from './tienda-salon.js';
 
 export const PERCHEROS = [{ x: 1.7, z: -1.9 }, { x: 3.7, z: -1.9 }, { x: 1.7, z: 1.9 }, { x: 3.7, z: 1.9 }];
 /** Cómo está cada cosa al empezar la partida. */
@@ -18,8 +19,8 @@ export const OBJETOS = [
   { id: 'lavadora', nombre: 'Lavadora', accion: 'Echar una tanda', hecho: 'La lavadora arranca', maquina: 1, x: 4.05, z: 7.35, ax: .35, az: .45, pieza: 'secadora', gesto: 'vibra', dura: 3 },
   { id: 'jabones', nombre: 'Jabones', accion: 'Mirar los jabones', hecho: 'Todavía queda jabón', x: 3.4, z: 7.35, ax: .28, az: .46, pieza: 'jabones', gesto: 'salta' },
   { id: 'almacen', nombre: 'Almacén', accion: 'Mirar el almacén', hecho: 'Todo guardado', x: .15, z: 10.88, ax: 1.2, az: .32, pieza: 'almacen', gesto: 'salta' },
-  ...PERCHEROS.map((p, i) => ({ ...ropa, ...p, ax: .3, az: 1.2, barra: i })), { ...ropa, x: 5.65, z: 0, ax: .3, az: 2.5, barra: 4 },
-  { id: 'mesa', nombre: 'Mesa de ropa', accion: 'Doblar la ropa', hecho: 'Ropa doblada', x: .2, z: 4.6, ax: .75, az: .4, pieza: 'dobladas', gesto: 'aplasta' },
+  ...PERCHEROS.map((p, i) => ({ ...ropa, ...p, ax: .3, az: 1.2, barra: i })), { ...ropa, x: 5.65, z: 0, ax: .3, az: 2.5, barra: 4 }, ...EXTRA.map((p, i) => ({ ...ropa, x: p.x, z: p.z, solo: p.solo, ax: .3, az: 1.2, barra: 5 + i })), // solo y sin: está si compraste esa mejora, o si no
+  { id: 'mesa', nombre: 'Mesa de ropa', accion: 'Doblar la ropa', hecho: 'Ropa doblada', x: .2, z: 4.6, ax: .75, az: .4, sin: 'perchero', pieza: 'dobladas', gesto: 'aplasta' },
   { id: 'fotos', nombre: 'Maniquí de fotos', accion: 'Sacar una foto', hecho: 'Foto lista para la página', x: -3.4, z: 7.15, ax: 1, az: .75, pieza: 'maniqui', gesto: 'foto', dura: 1.4 },
   { id: 'compu', nombre: 'Computadora', accion: 'Usar la computadora', hecho: 'Página al día', x: -5.4, z: 6.9, ax: .45, az: .3, pieza: 'compu', gesto: 'teclea' },
   { id: 'aro', nombre: 'Aro de luz', accion: ['Apagar el aro', 'Prender el aro'], hecho: ['Aro prendido', 'Aro apagado'], x: -2.05, z: 6.05, ax: .15, az: .15, cambia: 'aro' },

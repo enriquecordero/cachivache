@@ -8,7 +8,7 @@ export const CUARTOS = [
   { id: 'bano', puerta: 'bano', ante: [-3.8, 3.3], dentro: [-4.95, 3.45] },
 ];
 export function ponerVisitas(n, N, on, lista) {
-  const z = n.z, V = N.visitas; Object.assign(n, { bano: { usos: 0, total: 0, sucio: () => n.bano.usos >= V.aguanta }, probados: 0, llevados: 0, atendidos: 0 });
+  const z = n.z, V = N.visitas; Object.assign(n, { bano: { usos: 0, total: 0, sucio: () => n.bano.usos >= V.aguanta }, probados: 0, llevados: 0, atendidos: 0 }, n.deAntes); if (n.banoAntes) Object.assign(n.bano, n.banoAntes); /* al volver a un día guardado */
   const vacio = q => !lista.some(c => c.cuarto === q), camina = (c, [x, y], h) => { const a = x - c.x, b = y - c.z, l = Math.hypot(a, b), p = c.prisa * h; if (l <= p) { c.x = x; c.z = y; c.velocidad = 0; return true; } c.x += a / l * p; c.z += b / l * p; c.velocidad = c.prisa; c.rumbo += angle(Math.atan2(a, b) - c.rumbo) * Math.min(1, h * 9); return false; };
   /** Quién se está midiendo ropa ahora en ese probador, o quién está en el baño. */
   n.enCuarto = id => lista.find(c => c.cuarto?.id === id && c.adentro) ?? null;

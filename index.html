@@ -16,11 +16,13 @@
 <section data-pantalla="titulo" class="pantalla abajo" hidden>
   <h1>Cachivache</h1>
   <p>La tienda es tuya. Llega al sábado con las cuentas pagadas y más dinero que hoy.</p>
-  <button class="principal" data-ir="jugando">Jugar</button>
+  <button class="principal" id="jugar" data-ir="jugando">Jugar</button>
+  <button id="ver-mejoras" data-ir="mejoras" hidden></button>
   <p class="pista controles">Camina con WASD o las flechas. Usa las cosas con E. Arrastra el ratón para mirar.</p>
   <label><input type="checkbox" data-ajuste="rapido"> Ritmo rápido: solo si ya conoces la tienda</label>
   <p id="mejor" hidden></p>
-  <div class="fila-botones"><button data-ir="ayuda">Qué puedo hacer</button><button data-ir="ajustes">Ajustes</button><button data-ir="creditos">Créditos</button></div>
+  <ul id="puntajes" aria-label="Tus semanas" hidden></ul>
+  <div class="fila-botones"><button data-ir="ayuda">Qué puedo hacer</button><button data-ir="ajustes">Ajustes</button><button data-ir="creditos">Créditos</button><button id="de-cero" hidden>Empezar de cero</button></div>
 </section>
 
 <section data-pantalla="jugando" class="marcador" hidden>
@@ -31,7 +33,7 @@
   <ul id="pendientes" aria-label="Lo que falta por hacer" hidden></ul>
   <p id="cerca" hidden></p>
   <p class="globo" hidden></p><p class="globo" hidden></p><p class="globo" hidden></p>
-  <div id="decide" role="dialog" aria-labelledby="d-titulo" hidden><p id="d-quien"></p><button id="d-luego" hidden>Dejar para luego</button><nav id="d-tabs" aria-label="Pestañas" hidden></nav><dl id="d-cifras" hidden></dl><ul id="pagina" aria-label="Cachivache en línea" hidden></ul><h2 id="d-titulo"></h2><div id="d-botones"><button><b></b><span></span></button><button><b></b><span></span></button><button><b></b><span></span></button></div></div>
+  <div id="decide" role="dialog" aria-labelledby="d-titulo" hidden><p id="d-quien"></p><button id="d-luego" hidden>Dejar para luego</button><nav id="d-tabs" aria-label="Pestañas" hidden></nav><dl id="d-cifras" hidden></dl><table id="d-tabla" hidden></table><ul id="pagina" aria-label="Cachivache en línea" hidden></ul><h2 id="d-titulo"></h2><div id="d-botones"><button><b></b><span></span></button><button><b></b><span></span></button><button><b></b><span></span></button></div></div>
   <button id="pausar" aria-label="Pausa">Pausa</button>
 </section>
 
@@ -50,7 +52,15 @@
   <p id="resumen"></p>
   <div id="proxima" hidden><h3>Para la próxima</h3><ul></ul></div>
   <button class="principal" id="otra">Jugar otra vez</button>
+  <button id="fin-mejoras" data-ir="mejoras" hidden>Ver las mejoras</button>
   <button data-ir="titulo">Salir al inicio</button>
+</section>
+
+<section data-pantalla="mejoras" class="pantalla centro ancha" role="dialog" aria-labelledby="t-mejoras" hidden>
+  <h2 id="t-mejoras" tabindex="-1" autofocus></h2>
+  <p id="ahorros" role="status"></p>
+  <ul id="mejoras"></ul>
+  <div class="fila-botones"><button class="principal" id="abrir-semana" data-ir="jugando"></button><button data-ir="titulo">Salir al inicio</button></div>
 </section>
 
 <section data-pantalla="ajustes" class="pantalla centro" role="dialog" aria-labelledby="t-aj" hidden>
@@ -77,6 +87,8 @@
     <dt>Caja</dt><dd>Cobra, compra ropa y atiende quejas. Contrata a Yari para que cobre por ti.</dd>
     <dt>Maniquí de fotos</dt><dd>Retrata una pieza limpia para venderla en línea.</dd>
     <dt>Computadora</dt><dd>Tu tienda en línea: publica, cambia precios y contesta. Los pedidos se envían en el mostrador.</dd>
+    <dt>Ventas e Inventario</dt><dd>En la computadora: cuánto entró y salió, qué ropa tienes, dónde está y qué se vende.</dd>
+    <dt>Mejoras</dt><dd>Lo que ganas en la semana pasa a tus ahorros. Con eso compras espacio y equipos antes de la próxima.</dd>
     <dt>Redes</dt><dd>También en la computadora. Caralibro trae gente a la tienda e Instafoto vende más en línea.</dd>
     <dt>Corcho</dt><dd>Dice qué ropa buscan hoy ★ y qué buscarán mañana.</dd>
     <dt>Puerta</dt><dd>Abre la tienda y termina el día. Viernes y sábado, también la rebaja.</dd>
